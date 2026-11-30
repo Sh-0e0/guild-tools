@@ -768,9 +768,36 @@ header{
   .level-row{ margin-top: 8px; }
   .level-row .m-label{ font-size: 10px; color: var(--text-faint); margin-bottom: 5px; }
 
+
+  /* ---------- topbar / season ---------- */
+  #topbar{ background: var(--surface); border-bottom: 1px solid var(--border); }
+  .topbar-inner{ max-width: 1180px; margin: 0 auto; padding: 10px 28px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .season-label{ font-size: 12px; color: var(--text-faint); font-weight:600; }
+  #season-select{ background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 13px; font-family: inherit; font-weight:600; }
+  .season-badge{ font-size: 11px; font-weight:700; padding: 3px 9px; border-radius: 20px; }
+  .season-badge.now{ background: var(--full-soft); color: var(--full); }
+  .season-badge.past{ background: var(--stale-soft); color: var(--stale); }
+  .topbar-spacer{ flex:1; }
+  .btn-sm{ padding: 6px 11px; font-size: 12.5px; }
+
+  /* ---------- admin login ---------- */
+  .login-wrap{ max-width: 340px; margin: 110px auto 0; text-align:center; }
+  .login-wrap h1{ font-weight:800; font-size: 26px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  .login-wrap p{ color: var(--text-muted); font-size: 13.5px; margin: 0 0 22px; }
+  .login-wrap input{ width:100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 12px 14px; border-radius: var(--radius); font-size: 14px; font-family: inherit; margin-bottom: 10px; }
+  .login-wrap input:focus{ outline:none; border-color: var(--gold); }
+  .login-wrap .btn{ width:100%; }
+  .login-error{ color: var(--accent); font-size: 12.5px; margin-top: 10px; min-height: 18px; }
+
+  /* ---------- past season: read-only ---------- */
+  body.readonly .edit-only{ display:none !important; }
+  body.readonly #member-area :is(.pip, .bin-toggle, .tactic-btn, .rank-toggle, .level-btn, .icon-btn, .deck-tab.add, .deck-remove){ pointer-events:none; cursor: default; }
+  body.readonly #member-area :is(.name-input, .level-input){ cursor: default; }
 </style>
 </head>
 <body>
+
+<div id="topbar" style="display:none"></div>
 
 <div class="wrap" id="app">
   <div class="loading">불러오는 중...</div>
@@ -805,26 +832,7 @@ if (FIREBASE_CONFIGURED){
   }
 }
 
-// Same get/set shape as the old Claude-only window.storage, so the rest of
-// the app (loadData/saveData in both tools) didn't need to change at all —
-// only this layer underneath it did. Values are still stored as JSON
-// strings, exactly like before.
-const storage = {
-  async get(key){
-    if (!firebaseReady) throw new Error('Firebase가 설정되지 않았습니다 (firebaseConfig를 채워주세요)');
-    const snap = await firebase.database().ref(key).once('value');
-    const val = snap.val();
-    return val === null || val === undefined ? null : { key, value: val };
-  },
-  async set(key, value){
-    if (!firebaseReady) throw new Error('Firebase가 설정되지 않았습니다 (firebaseConfig를 채워주세요)');
-    await firebase.database().ref(key).set(value);
-    return { key, value };
-  }
-};
-
 const ROLES = ['주장', '부장 1', '부장 2'];
-const STORAGE_KEY = 'guild-deck-data';
 const MAX_DECKS = 10;
 
 function emptyGeneral(){
@@ -894,79 +902,14 @@ function showStorageWarningBanner(){
   app.prepend(banner);
 }
 
-async function loadData(){
-  if (!STORAGE_AVAILABLE){
-    state.members = [];
-    state.loaded = true;
-    renderShell();
-    showStorageWarningBanner();
-    return;
-  }
-  try{
-    const res = await storage.get(STORAGE_KEY);
-    if (res && res.value){
-      const parsed = JSON.parse(res.value);
-      state.members = (parsed.members || []).map(migrateMember);
-    }
-  }catch(e){
-    console.error('[맹원 덱 조사부] 불러오기 실패', e);
-    state.members = [];
-  }
-  state.loaded = true;
-  renderShell();
-}
-
-// Rapid-fire clicks (collection/image/tactic buttons) used to each schedule
-// their own save, so several requests could overlap and trip a rate limit —
-// that's what was showing up as "저장 실패". Now: only one save request is
-// ever in flight at a time; anything that changes while a save is running
-// gets folded into the next one instead of firing a parallel request, and a
-// failed save retries automatically before we ever tell the user it failed.
-let saveDebounceTimer = null;
-let saveInFlight = false;
-let savePending = false;
-
-function saveData(){
-  if (!STORAGE_AVAILABLE) return; // already explained via the banner
-  clearTimeout(saveDebounceTimer);
-  saveDebounceTimer = setTimeout(runSave, 500);
-}
-
-async function runSave(){
-  if (saveInFlight){
-    savePending = true;
-    return;
-  }
-  saveInFlight = true;
-  await persistWithRetry(0);
-  saveInFlight = false;
-  if (savePending){
-    savePending = false;
-    runSave();
-  }
-}
+// 저장/불러오기는 아래 "공용: 시즌 · 명단 · 저장" 구역에서 맹원 단위로 처리해요.
+function saveData(){ scheduleFlush(); }
 
 function describeStorageError(err){
   if (!err) return '알 수 없는 오류';
   if (err.message) return err.message;
   try{ return JSON.stringify(err); }catch(e){ return String(err); }
 }
-
-async function persistWithRetry(attempt){
-  try{
-    const res = await storage.set(STORAGE_KEY, JSON.stringify({ members: state.members }));
-    if (!res) throw new Error('storage.set returned no result (요청은 갔지만 서버가 빈 응답을 돌려줬어요)');
-    showToast('저장됨');
-  }catch(err){
-    console.error('[맹원 덱 조사부] 저장 실패 (시도 ' + (attempt + 1) + ')', err);
-    if (attempt < 2){
-      await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
-      return persistWithRetry(attempt + 1);
-    }
-    showToast('저장 실패: ' + describeStorageError(err));
-  }
-}
-
 
 function showToast(msg){
   const t = document.getElementById('toast');
@@ -976,55 +919,15 @@ function showToast(msg){
   showToast._timer = setTimeout(()=> t.classList.remove('show'), 1400);
 }
 
-function addMembersBulk(text){
-  const names = text.split('\n').map(s => s.trim()).filter(Boolean);
-  const existing = new Set(state.members.map(m => m.nickname));
-  let added = 0;
-  names.forEach(name => {
-    if (!existing.has(name)){
-      state.members.push(emptyMember(name));
-      existing.add(name);
-      added++;
-    }
-  });
-  saveData();
-  updateMemberCount();
-  renderMemberArea();
-  showToast(added + '명 등록됨');
-}
+// 명단은 두 도구가 같이 쓰는 시즌 명단이에요 (공용 구역 참고).
+function addMembersBulk(text){ rosterAddFromText(text); }
 
 // Just a click-guard against accidental resets, not real security — the
 // password is sitting in plain sight in this file's source either way.
 const RESET_PASSWORD = '1315';
 
-function resetMembers(){
-  if (state.members.length === 0){ showToast('이미 비어 있어요'); return; }
-  const pw = prompt('명단을 초기화하려면 비밀번호를 입력하세요.');
-  if (pw === null) return;
-  if (pw !== RESET_PASSWORD){ showToast('비밀번호가 올바르지 않아요'); return; }
-  if (!confirm('전체 명단(' + state.members.length + '명)과 입력한 덱 정보를 모두 지울까요? 되돌릴 수 없어요.')) return;
-  state.members = [];
-  saveData();
-  updateMemberCount();
-  renderMemberArea();
-  showToast('명단을 초기화했어요');
-}
-
-function removeMember(id){
-  state.members = state.members.filter(m => m.id !== id);
-  delete state.activeDeck[id];
-  saveData();
-  updateMemberCount();
-  renderMemberArea();
-}
-
-function confirmRemove(id){
-  const member = state.members.find(m => m.id === id);
-  if (!member) return;
-  if (confirm(member.nickname + ' 님의 덱 정보를 전부 삭제할까요?')){
-    removeMember(id);
-  }
-}
+function resetMembers(){ resetSeasonRoster(); }
+function confirmRemove(id){ confirmRemoveMember(id); }
 
 function getActiveDeckIndex(member){
   const idx = state.activeDeck[member.id] || 0;
@@ -1037,6 +940,7 @@ function setActiveDeck(memberId, index){
 }
 
 function addDeck(memberId){
+  if (blockIfReadOnly()) return;
   const member = state.members.find(m => m.id === memberId);
   if (!member) return;
   if (member.decks.length >= MAX_DECKS){
@@ -1050,6 +954,7 @@ function addDeck(memberId){
 }
 
 function removeDeck(memberId, deckIndex){
+  if (blockIfReadOnly()) return;
   const member = state.members.find(m => m.id === memberId);
   if (!member) return;
   if (member.decks.length <= 1){
@@ -1068,6 +973,7 @@ function removeDeck(memberId, deckIndex){
 // the name value live, and rebuilding the DOM mid-keystroke is what breaks
 // Korean IME composition. State + save only.
 function updateGeneralName(memberId, deckIndex, gIndex, value){
+  if (blockIfReadOnly()) return;
   const member = state.members.find(m => m.id === memberId);
   if (!member) return;
   const deck = member.decks[deckIndex];
@@ -1079,6 +985,7 @@ function updateGeneralName(memberId, deckIndex, gIndex, value){
 // Numeric/tactic fields come from button clicks, so a full re-render of the
 // member area is safe here (no text composition in progress).
 function updateGeneralField(memberId, deckIndex, gIndex, field, value){
+  if (blockIfReadOnly()) return;
   const member = state.members.find(m => m.id === memberId);
   if (!member) return;
   const deck = member.decks[deckIndex];
@@ -1091,6 +998,7 @@ function updateGeneralField(memberId, deckIndex, gIndex, field, value){
 }
 
 function toggleTactic(memberId, deckIndex, gIndex, value){
+  if (blockIfReadOnly()) return;
   const member = state.members.find(m => m.id === memberId);
   if (!member) return;
   const deck = member.decks[deckIndex];
@@ -1102,6 +1010,7 @@ function toggleTactic(memberId, deckIndex, gIndex, value){
 }
 
 function toggleBinaryField(memberId, deckIndex, gIndex, field){
+  if (blockIfReadOnly()) return;
   const member = state.members.find(m => m.id === memberId);
   if (!member) return;
   const deck = member.decks[deckIndex];
@@ -1312,18 +1221,19 @@ function renderShell(){
       <div class="search-box">
         <input type="text" id="search-input" placeholder="닉네임으로 검색" />
       </div>
-      <div class="quick-add-box">
+      <div class="quick-add-box edit-only">
         <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
       <button class="btn" id="view-toggle-btn" onclick="toggleViewMode()">간소화 보기</button>
-      <button class="btn btn-primary" onclick="openAddModal(addMembersBulk)">+ 여러 명 등록</button>
-      <button class="btn btn-danger" onclick="resetMembers()">명단 초기화</button>
+      <button class="btn btn-primary edit-only" onclick="openAddModal(addMembersBulk)">+ 여러 명 등록</button>
+      <button class="btn btn-danger edit-only" onclick="resetMembers()">명단 초기화</button>
     </div>
 
     <div id="member-area"></div>
   `;
 
+  document.getElementById('search-input').value = state.search;
   document.getElementById('search-input').addEventListener('input', function(e){
     state.search = e.target.value;
     renderMemberArea();
@@ -1349,7 +1259,7 @@ function renderShell(){
 // grid). Called on search, add/remove, view toggle, and any button-driven
 // field change — never while a text field is being typed in, so this never
 // fights with input composition.
-function renderMemberArea(){
+function _renderMemberAreaCore(){
   const area = document.getElementById('member-area');
   if (!area) return;
   const list = filteredMembers();
@@ -1376,12 +1286,16 @@ function renderMemberArea(){
   });
 }
 
+function renderMemberArea(){
+  _renderMemberAreaCore();
+  applyReadOnlyUI();
+}
+
 function bootstrapLoadingState(){
   document.getElementById('app').innerHTML = '<div class="loading">불러오는 중...</div>';
 }
 
 /* ============ 개척덱 성장 현황 게시판 ============ */
-const GROWTH_STORAGE_KEY = 'pioneer-deck-growth-data';
 const TIER_LABEL = { high: '고진급', mid: '중진급', low: '저진급' };
 
 function pad2(n){ return String(n).padStart(2, '0'); }
@@ -1400,14 +1314,6 @@ function emptyGeneralP(){ return { name: '', promotion: 0, collection: 0, image:
 function blankSnapshotFields(){
   return { generals: [emptyGeneralP(), emptyGeneralP(), emptyGeneralP()], territory: 3 };
 }
-function growthEmptyMember(nickname){
-  return {
-    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
-    nickname: nickname,
-    history: []
-  };
-}
-
 // 12시간 넘게 갱신이 없으면 "업데이트 지연"으로 표시.
 const STALE_MS = 12 * 60 * 60 * 1000;
 function isStale(snap){
@@ -1431,6 +1337,7 @@ function getLatestSnapshot(member){
 // this hour, a new one is cloned forward from the latest snapshot so the
 // admin doesn't have to re-enter everything — only the field that changed.
 function ensureCurrentSnapshot(member, mutateFn){
+  if (blockIfReadOnly()) return;
   const hourKey = currentHourKey();
   let snap = getLatestSnapshot(member);
   if (!snap || snap.hourKey !== hourKey){
@@ -1462,111 +1369,27 @@ function tierOf(avgProm){
   return 'low';
 }
 
-async function growthLoadData(){
-  if (!STORAGE_AVAILABLE){
-    growthState.members = [];
-    growthState.loaded = true;
-    growthRenderShell();
-    showStorageWarningBanner();
-    return;
-  }
-  try{
-    const res = await storage.get(GROWTH_STORAGE_KEY);
-    if (res && res.value){
-      const parsed = JSON.parse(res.value);
-      growthState.members = parsed.members || [];
-    }
-  }catch(e){
-    console.error('[개척덱 성장 현황] 불러오기 실패', e);
-    growthState.members = [];
-  }
-  growthState.loaded = true;
-  growthRenderShell();
-}
-
-let growthSaveDebounceTimer = null;
-let growthSaveInFlight = false;
-let growthSavePending = false;
-
-function growthSaveData(){
-  if (!STORAGE_AVAILABLE) return;
-  clearTimeout(growthSaveDebounceTimer);
-  growthSaveDebounceTimer = setTimeout(growthRunSave, 500);
-}
-async function growthRunSave(){
-  if (growthSaveInFlight){ growthSavePending = true; return; }
-  growthSaveInFlight = true;
-  await growthPersistWithRetry(0);
-  growthSaveInFlight = false;
-  if (growthSavePending){ growthSavePending = false; growthRunSave(); }
-}
-async function growthPersistWithRetry(attempt){
-  try{
-    const res = await storage.set(GROWTH_STORAGE_KEY, JSON.stringify({ members: growthState.members }));
-    if (!res) throw new Error('storage.set returned no result');
-    showToast('저장됨');
-  }catch(err){
-    console.error('[개척덱 성장 현황] 저장 실패 (시도 ' + (attempt+1) + ')', err);
-    if (attempt < 2){
-      await new Promise(r => setTimeout(r, 700 * (attempt+1)));
-      return growthPersistWithRetry(attempt+1);
-    }
-    showToast('저장 실패: ' + describeStorageError(err));
-  }
-}
-
-function growthAddMembersBulk(text){
-  const names = text.split('\n').map(s => s.trim()).filter(Boolean);
-  const existing = new Set(growthState.members.map(m => m.nickname));
-  let added = 0;
-  names.forEach(name => {
-    if (!existing.has(name)){
-      growthState.members.push(growthEmptyMember(name));
-      existing.add(name);
-      added++;
-    }
-  });
-  growthSaveData();
-  growthRenderMemberArea();
-  showToast(added + '명 등록됨');
-}
-
-function growthResetMembers(){
-  if (growthState.members.length === 0){ showToast('이미 비어 있어요'); return; }
-  const pw = prompt('명단을 초기화하려면 비밀번호를 입력하세요.');
-  if (pw === null) return;
-  if (pw !== RESET_PASSWORD){ showToast('비밀번호가 올바르지 않아요'); return; }
-  if (!confirm('전체 명단(' + growthState.members.length + '명)과 기록된 성장 데이터를 모두 지울까요? 되돌릴 수 없어요.')) return;
-  growthState.members = [];
-  growthSaveData();
-  growthRenderMemberArea();
-  showToast('명단을 초기화했어요');
-}
-
-function growthRemoveMember(id){
-  growthState.members = growthState.members.filter(m => m.id !== id);
-  growthSaveData();
-  growthRenderMemberArea();
-}
-function growthConfirmRemove(id){
-  const member = growthState.members.find(m => m.id === id);
-  if (!member) return;
-  if (confirm(member.nickname + ' 님의 기록을 전부 삭제할까요?')) growthRemoveMember(id);
-}
+function growthSaveData(){ scheduleFlush(); }
+function growthAddMembersBulk(text){ rosterAddFromText(text); }
+function growthResetMembers(){ resetSeasonRoster(); }
+function growthConfirmRemove(id){ confirmRemoveMember(id); }
 
 // ---------- field update handlers ----------
 function growthUpdateGeneralName(memberId, gIndex, value){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   ensureCurrentSnapshot(member, snap => { snap.generals[gIndex].name = value; });
 }
 function updateGeneralLevelInput(memberId, gIndex, value){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   const n = Math.max(0, parseInt(value, 10) || 0);
   ensureCurrentSnapshot(member, snap => { snap.generals[gIndex].level = n; });
 }
 function stepLevel(memberId, gIndex, delta){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   ensureCurrentSnapshot(member, snap => {
@@ -1575,12 +1398,14 @@ function stepLevel(memberId, gIndex, delta){
   growthRenderMemberArea();
 }
 function updateGeneralPromotion(memberId, gIndex, value){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   ensureCurrentSnapshot(member, snap => { snap.generals[gIndex].promotion = value; });
   growthRenderMemberArea();
 }
 function updateTerritory(memberId, value){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   ensureCurrentSnapshot(member, snap => { snap.territory = value; });
@@ -1588,6 +1413,7 @@ function updateTerritory(memberId, value){
 }
 
 function toggleBinaryFieldP(memberId, gIndex, field){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   ensureCurrentSnapshot(member, snap => {
@@ -1597,6 +1423,7 @@ function toggleBinaryFieldP(memberId, gIndex, field){
 }
 
 function toggleGeneralRank(memberId, gIndex){
+  if (blockIfReadOnly()) return;
   const member = growthState.members.find(m => m.id === memberId);
   if (!member) return;
   ensureCurrentSnapshot(member, snap => {
@@ -2017,7 +1844,7 @@ function growthRenderShell(){
     <div class="toolbar">
       <button class="btn" onclick="navigateTo('home')">← 메인으로</button>
       <div class="search-box"><input type="text" id="search-input" placeholder="닉네임으로 검색" /></div>
-      <div class="quick-add-box">
+      <div class="quick-add-box edit-only">
         <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
@@ -2027,13 +1854,14 @@ function growthRenderShell(){
         <button class="view-tab" data-mode="graph" onclick="setViewMode('graph')">성장 그래프</button>
         <button class="view-tab" data-mode="territory" onclick="setViewMode('territory')">토지 분포</button>
       </div>
-      <button class="btn btn-primary" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
-      <button class="btn btn-danger" onclick="growthResetMembers()">명단 초기화</button>
+      <button class="btn btn-primary edit-only" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
+      <button class="btn btn-danger edit-only" onclick="growthResetMembers()">명단 초기화</button>
     </div>
 
     <div id="member-area"></div>
   `;
 
+  document.getElementById('search-input').value = growthState.search;
   document.getElementById('search-input').addEventListener('input', e => {
     growthState.search = e.target.value;
     growthRenderMemberArea();
@@ -2088,7 +1916,7 @@ function emptyStateHtml(kind){
   return `<div class="empty">조건에 맞는 맹원이 없습니다.</div>`;
 }
 
-function growthRenderMemberArea(){
+function _growthRenderMemberAreaCore(){
   updateStatCounts();
   const area = document.getElementById('member-area');
   if (!area) return;
@@ -2145,25 +1973,562 @@ function growthRenderMemberArea(){
 }
 
 
+function growthRenderMemberArea(){
+  _growthRenderMemberAreaCore();
+  applyReadOnlyUI();
+}
+
 // ============================================================
-// Router: one file, two tools + a home screen. Only one of
-// tracker/growth's storage keys is touched at a time, so their
-// data never mixes; navigating just swaps what's mounted into
-// #app.
+// 공용: 시즌 · 명단 · 저장 (덱 조사부와 개척덱이 같이 씀)
+// ------------------------------------------------------------
+// DB 구조 — 값을 맹원 단위로 잘게 쪼개서 저장해요. 그래서 여러 명이
+// 동시에 입력해도 서로 덮어쓰지 않아요.
+//   meta/currentSeason                    현재 시즌 id
+//   meta/seasons/{sid}                    { name, createdAt }
+//   seasons/{sid}/roster/{mid}            { nickname, order }
+//   seasons/{sid}/tracker/{mid}           JSON 문자열 { decks: [...] }
+//   seasons/{sid}/growth/{mid}/{hourKey}  JSON 문자열 (그 시간대 스냅샷)
+// 예전 데이터(guild-deck-data / pioneer-deck-growth-data)는 처음 접속할 때
+// "시즌 1"로 복사만 해요. 원본은 지우지 않고 그대로 남겨둬요.
+// ============================================================
+const ADMIN_PASSWORD = '1315';
+const LEGACY_TRACKER_KEY = 'guild-deck-data';
+const LEGACY_GROWTH_KEY = 'pioneer-deck-growth-data';
+
+const db = STORAGE_AVAILABLE ? firebase.database() : null;
+
+const seasonState = { list: {}, current: null, view: null };
+const DB = { roster: {}, trackerJson: {}, growthJson: {} };   // 보고 있는 시즌의 서버 데이터
+let trackerCache = {};      // mid -> 서버와 마지막으로 맞춘 JSON
+let growthCache = {};       // mid -> { hourKey -> 서버와 마지막으로 맞춘 JSON }
+let seasonListeners = [];
+let adminAuthed = false;
+
+function seasonPath(sid, sub){ return 'seasons/' + sid + (sub ? '/' + sub : ''); }
+function sortedSeasonIds(){
+  return Object.keys(seasonState.list).sort((a, b) => (seasonState.list[a].createdAt || 0) - (seasonState.list[b].createdAt || 0));
+}
+function isReadOnly(){ return !!seasonState.view && seasonState.view !== seasonState.current; }
+function blockIfReadOnly(){
+  if (isReadOnly()){ showToast('지난 시즌은 읽기 전용이에요'); return true; }
+  return false;
+}
+function requirePin(message){
+  const pw = prompt(message || '비밀번호를 입력하세요.');
+  if (pw === null) return false;
+  if (pw !== RESET_PASSWORD){ showToast('비밀번호가 올바르지 않아요'); return false; }
+  return true;
+}
+function withTimeout(promise, ms){
+  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('응답 시간 초과')), ms))]);
+}
+async function withRetry(fn, tries){
+  let lastErr;
+  for (let i = 0; i < (tries || 3); i++){
+    try{ return await fn(); }catch(e){ lastErr = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
+  }
+  throw lastErr;
+}
+
+// ---------- 시즌 목록 / 예전 데이터 가져오기 ----------
+async function loadSeasonMeta(){
+  const snap = await db.ref('meta').once('value');
+  const meta = snap.val() || {};
+  seasonState.list = meta.seasons || {};
+  seasonState.current = meta.currentSeason || null;
+}
+
+async function migrateLegacyData(){
+  const [tSnap, gSnap] = await Promise.all([
+    db.ref(LEGACY_TRACKER_KEY).once('value'),
+    db.ref(LEGACY_GROWTH_KEY).once('value')
+  ]);
+  let tMembers = [], gMembers = [];
+  try{ if (typeof tSnap.val() === 'string') tMembers = JSON.parse(tSnap.val()).members || []; }catch(e){ console.error('예전 덱 조사 데이터 해석 실패', e); }
+  try{ if (typeof gSnap.val() === 'string') gMembers = JSON.parse(gSnap.val()).members || []; }catch(e){ console.error('예전 개척덱 데이터 해석 실패', e); }
+
+  const sid = 's1';
+  const updates = {};
+  const idByNick = {};
+  let order = 0;
+  tMembers.forEach(m => {
+    if (!m || !m.id || !m.nickname) return;
+    migrateMember(m);
+    idByNick[m.nickname] = m.id;
+    updates[seasonPath(sid, 'roster/' + m.id)] = { nickname: m.nickname, order: order++ };
+    updates[seasonPath(sid, 'tracker/' + m.id)] = JSON.stringify({ decks: m.decks });
+  });
+  gMembers.forEach(m => {
+    if (!m || !m.id || !m.nickname) return;
+    let id = idByNick[m.nickname];
+    if (!id){
+      id = m.id;
+      idByNick[m.nickname] = id;
+      updates[seasonPath(sid, 'roster/' + id)] = { nickname: m.nickname, order: order++ };
+    }
+    (m.history || []).forEach(s => {
+      if (s && s.hourKey) updates[seasonPath(sid, 'growth/' + id + '/' + s.hourKey)] = JSON.stringify(s);
+    });
+  });
+  updates['meta/seasons/' + sid] = { name: '시즌 1', createdAt: Date.now() };
+  updates['meta/currentSeason'] = sid;
+  await db.ref().update(updates);
+}
+
+async function ensureSeasons(){
+  await loadSeasonMeta();
+  if (!Object.keys(seasonState.list).length){
+    await migrateLegacyData();
+    await loadSeasonMeta();
+  }
+  if (!seasonState.current || !seasonState.list[seasonState.current]){
+    const ids = sortedSeasonIds();
+    seasonState.current = ids[ids.length - 1];
+    await db.ref('meta/currentSeason').set(seasonState.current);
+  }
+  if (!seasonState.view || !seasonState.list[seasonState.view]) seasonState.view = seasonState.current;
+}
+
+// ---------- 시즌 데이터 실시간 연결 ----------
+function detachSeason(){
+  seasonListeners.forEach(l => l.ref.off('value', l.cb));
+  seasonListeners = [];
+}
+
+function attachSeason(sid){
+  detachSeason();
+  seasonState.view = sid;
+  DB.roster = {}; DB.trackerJson = {}; DB.growthJson = {};
+  trackerCache = {}; growthCache = {};
+  state.members = []; growthState.members = []; state.activeDeck = {};
+  return new Promise(resolve => {
+    let pending = 3;
+    let ready = false;
+    const listen = (sub, assign) => {
+      const ref = db.ref(seasonPath(sid, sub));
+      let first = true;
+      const cb = snap => {
+        assign(snap.val() || {});
+        if (first){
+          first = false;
+          if (--pending === 0){ ready = true; resolve(); }
+        } else if (ready){
+          onRemoteChange();
+        }
+      };
+      ref.on('value', cb, err => {
+        showToast('불러오기 실패: ' + describeStorageError(err));
+        if (first){ first = false; if (--pending === 0){ ready = true; resolve(); } }
+      });
+      seasonListeners.push({ ref, cb });
+    };
+    listen('roster',  v => { DB.roster = v; });
+    listen('tracker', v => { DB.trackerJson = v; });
+    listen('growth',  v => { DB.growthJson = v; });
+  }).then(() => { rebuildAllMembers(); });
+}
+
+// ---------- 서버 데이터 → 화면용 맹원 목록 ----------
+function rosterSorted(){
+  return Object.entries(DB.roster).map(([id, r]) => {
+    const nickname = (typeof r === 'string') ? r : ((r && r.nickname) || '');
+    const order = (r && typeof r === 'object' && typeof r.order === 'number') ? r.order : 0;
+    return { id, nickname, order };
+  }).sort((a, b) => (a.order - b.order) || a.nickname.localeCompare(b.nickname, 'ko'));
+}
+
+function serializeTracker(m){ return JSON.stringify({ decks: m.decks }); }
+function parseTrackerDecks(json){
+  try{
+    const o = JSON.parse(json);
+    const mm = migrateMember({ decks: Array.isArray(o.decks) ? o.decks : [] });
+    return mm.decks.length ? mm.decks : null;
+  }catch(e){ return null; }
+}
+
+// 저장 안 된 내 수정(로컬 ≠ 마지막 동기화본)은 서버 값으로 덮어쓰지 않고 유지해요.
+function rebuildTrackerMembers(){
+  const prev = new Map(state.members.map(m => [m.id, m]));
+  const next = [];
+  rosterSorted().forEach(r => {
+    const serverJson = DB.trackerJson[r.id];
+    let m = prev.get(r.id);
+    if (m){
+      m.nickname = r.nickname;
+      if (serializeTracker(m) === trackerCache[r.id] && typeof serverJson === 'string'){
+        const decks = parseTrackerDecks(serverJson);
+        if (decks){
+          const cand = { id: m.id, decks };
+          if (serializeTracker(cand) !== trackerCache[r.id]){
+            m.decks = decks;
+            trackerCache[r.id] = serializeTracker(m);
+          }
+        }
+      }
+    } else {
+      const decks = (typeof serverJson === 'string') ? parseTrackerDecks(serverJson) : null;
+      m = { id: r.id, nickname: r.nickname, decks: decks || [emptyDeck()] };
+      trackerCache[r.id] = serializeTracker(m);
+    }
+    next.push(m);
+  });
+  state.members = next;
+  Object.keys(trackerCache).forEach(id => { if (!DB.roster[id]) delete trackerCache[id]; });
+}
+
+function parseSnapshot(json){
+  try{
+    const s = JSON.parse(json);
+    if (!s || !s.hourKey || !Array.isArray(s.generals)) return null;
+    while (s.generals.length < 3) s.generals.push(emptyGeneralP());
+    return s;
+  }catch(e){ return null; }
+}
+
+function rebuildGrowthMembers(){
+  const prev = new Map(growthState.members.map(m => [m.id, m]));
+  const next = [];
+  rosterSorted().forEach(r => {
+    const serverMap = DB.growthJson[r.id] || {};
+    let m = prev.get(r.id) || { id: r.id, nickname: r.nickname, history: [] };
+    m.nickname = r.nickname;
+    const cache = growthCache[r.id] || (growthCache[r.id] = {});
+    const byKey = new Map(m.history.map(s => [s.hourKey, s]));
+    Object.keys(serverMap).forEach(hk => {
+      const json = serverMap[hk];
+      if (typeof json !== 'string') return;
+      const local = byKey.get(hk);
+      if (local){
+        const localJson = JSON.stringify(local);
+        if (localJson !== cache[hk]) return;          // 저장 안 된 로컬 수정은 유지
+        if (localJson === json){ cache[hk] = json; return; }
+      }
+      const parsed = parseSnapshot(json);
+      if (!parsed) return;
+      byKey.set(hk, parsed);
+      cache[hk] = JSON.stringify(parsed);
+    });
+    // 예전에 서버와 맞췄던 스냅샷이 서버에서 사라졌으면(다른 관리자가 삭제 등) 같이 지워요
+    byKey.forEach((s, hk) => {
+      if (cache[hk] !== undefined && serverMap[hk] === undefined && JSON.stringify(s) === cache[hk]){
+        byKey.delete(hk); delete cache[hk];
+      }
+    });
+    m.history = Array.from(byKey.values()).sort((a, b) => a.hourKey < b.hourKey ? -1 : (a.hourKey > b.hourKey ? 1 : 0));
+    next.push(m);
+  });
+  growthState.members = next;
+  Object.keys(growthCache).forEach(id => { if (!DB.roster[id]) delete growthCache[id]; });
+}
+
+function rebuildAllMembers(){ rebuildTrackerMembers(); rebuildGrowthMembers(); }
+
+// ---------- 다른 사람이 바꾼 내용이 들어올 때 화면 갱신 ----------
+// 입력창에 글자를 치는 중이면(특히 한글 조합 중이면) 화면을 다시 그리지 않고,
+// 입력창을 벗어나는 순간에 한 번에 갱신해요.
+let pendingRemoteRender = false;
+function isTypingInArea(){
+  const a = document.activeElement;
+  return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.closest && a.closest('#member-area'));
+}
+function renderCurrentPageSafe(){
+  if (isTypingInArea()){ pendingRemoteRender = true; return; }
+  pendingRemoteRender = false;
+  if (currentPage === 'tracker'){ updateMemberCount(); renderMemberArea(); }
+  else if (currentPage === 'growth'){ growthRenderMemberArea(); }
+}
+function onRemoteChange(){
+  rebuildAllMembers();
+  renderCurrentPageSafe();
+}
+document.addEventListener('focusout', () => {
+  if (!pendingRemoteRender) return;
+  setTimeout(() => { if (!isTypingInArea()) renderCurrentPageSafe(); }, 0);
+});
+
+// ---------- 저장: 바뀐 맹원 것만 골라서 한 번에 ----------
+let flushTimer = null, flushRunning = false, flushQueued = false;
+function scheduleFlush(){
+  if (!db || isReadOnly()) return;
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(runFlush, 500);
+}
+async function flushNow(){
+  clearTimeout(flushTimer);
+  let guard = 0;
+  while (flushRunning && guard++ < 200) await new Promise(r => setTimeout(r, 50));
+  await runFlush();
+}
+async function runFlush(){
+  if (!db || isReadOnly()) return;
+  if (flushRunning){ flushQueued = true; return; }
+  flushRunning = true;
+  try{
+    const sid = seasonState.view;
+    const updates = {};
+    const doneTracker = [], doneGrowth = [];
+    state.members.forEach(m => {
+      const json = serializeTracker(m);
+      if (json !== trackerCache[m.id]){
+        updates[seasonPath(sid, 'tracker/' + m.id)] = json;
+        doneTracker.push([m.id, json]);
+      }
+    });
+    growthState.members.forEach(m => {
+      const cache = growthCache[m.id] || {};
+      m.history.forEach(s => {
+        const json = JSON.stringify(s);
+        if (json !== cache[s.hourKey]){
+          updates[seasonPath(sid, 'growth/' + m.id + '/' + s.hourKey)] = json;
+          doneGrowth.push([m.id, s.hourKey, json]);
+        }
+      });
+    });
+    if (Object.keys(updates).length){
+      await withRetry(() => withTimeout(db.ref().update(updates), 15000), 3);
+      doneTracker.forEach(([id, json]) => { trackerCache[id] = json; });
+      doneGrowth.forEach(([id, hk, json]) => { (growthCache[id] || (growthCache[id] = {}))[hk] = json; });
+      showToast('저장됨');
+    }
+  }catch(err){
+    console.error('[저장 실패]', err);
+    showToast('저장 실패: ' + describeStorageError(err));
+  }finally{
+    flushRunning = false;
+  }
+  if (flushQueued){ flushQueued = false; await runFlush(); }
+}
+
+// ---------- 명단 (두 도구 공용) ----------
+function rosterAddFromText(text){
+  if (blockIfReadOnly()) return;
+  const names = text.split('\n').map(s => s.trim()).filter(Boolean);
+  const existing = new Set(Object.values(DB.roster).map(r => (typeof r === 'string') ? r : r.nickname));
+  const updates = {};
+  const base = Date.now() * 1000;
+  let added = 0;
+  names.forEach(name => {
+    if (existing.has(name)) return;
+    existing.add(name);
+    const id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    updates[seasonPath(seasonState.view, 'roster/' + id)] = { nickname: name, order: base + added };
+    added++;
+  });
+  if (!added){ showToast('이미 등록된 이름이에요'); return; }
+  db.ref().update(updates)
+    .then(() => showToast(added + '명 등록됨'))
+    .catch(e => showToast('등록 실패: ' + describeStorageError(e)));
+}
+
+function confirmRemoveMember(id){
+  if (blockIfReadOnly()) return;
+  const r = DB.roster[id];
+  if (!r) return;
+  const nick = (typeof r === 'string') ? r : r.nickname;
+  if (!confirm(nick + ' 님을 명단에서 지우고, 덱 조사부·개척덱에 입력된 정보도 모두 삭제할까요?')) return;
+  const sid = seasonState.view;
+  const u = {};
+  u[seasonPath(sid, 'roster/' + id)] = null;
+  u[seasonPath(sid, 'tracker/' + id)] = null;
+  u[seasonPath(sid, 'growth/' + id)] = null;
+  db.ref().update(u).catch(e => showToast('삭제 실패: ' + describeStorageError(e)));
+}
+
+function resetSeasonRoster(){
+  if (blockIfReadOnly()) return;
+  const n = Object.keys(DB.roster).length;
+  if (!n){ showToast('이미 비어 있어요'); return; }
+  if (!requirePin('명단을 초기화하려면 비밀번호를 입력하세요.')) return;
+  if (!confirm('이 시즌의 전체 명단(' + n + '명)과 덱 조사부·개척덱에 입력된 정보를 모두 지울까요? 되돌릴 수 없어요.')) return;
+  const sid = seasonState.view;
+  const u = {};
+  ['roster', 'tracker', 'growth'].forEach(k => { u[seasonPath(sid, k)] = null; });
+  db.ref().update(u)
+    .then(() => showToast('명단을 초기화했어요'))
+    .catch(e => showToast('초기화 실패: ' + describeStorageError(e)));
+}
+
+// ---------- 시즌 ----------
+async function switchSeason(sid){
+  await flushNow();
+  bootstrapLoadingState();
+  await attachSeason(sid);
+  renderTopbar();
+  navigateTo(currentPage);
+}
+
+async function createNewSeason(){
+  if (blockIfReadOnly()) return;
+  if (!requirePin('새 시즌을 시작하려면 비밀번호를 입력하세요.')) return;
+  const defaultName = '시즌 ' + (sortedSeasonIds().length + 1);
+  const name = (prompt('새 시즌 이름을 입력하세요.', defaultName) || '').trim();
+  if (!name) return;
+  const curName = (seasonState.list[seasonState.current] || {}).name || '현재 시즌';
+  if (!confirm("'" + name + "'을(를) 시작할까요?\n\n" +
+    "• " + curName + "은(는) 읽기 전용으로 보관돼요 (언제든 위에서 골라 볼 수 있어요)\n" +
+    "• 맹원 명단은 그대로 이어지고, 덱 정보·성장 기록은 빈 상태로 시작해요\n" +
+    "• 맹원 입력 페이지도 이 순간부터 새 시즌에 저장돼요")) return;
+  try{
+    await flushNow();
+    const rosterSnap = await db.ref(seasonPath(seasonState.current, 'roster')).once('value');
+    const roster = rosterSnap.val() || {};
+    const sid = 's' + Date.now().toString(36);
+    const u = {};
+    u['meta/seasons/' + sid] = { name, createdAt: Date.now() };
+    u['meta/currentSeason'] = sid;
+    Object.keys(roster).forEach(id => { u[seasonPath(sid, 'roster/' + id)] = roster[id]; });
+    await withTimeout(db.ref().update(u), 15000);
+    await loadSeasonMeta();
+    await switchSeason(sid);
+    showToast("'" + name + "' 시작!");
+  }catch(e){
+    showToast('새 시즌 만들기 실패: ' + describeStorageError(e));
+  }
+}
+
+function exportBackup(){
+  const sid = seasonState.view;
+  const meta = seasonState.list[sid] || {};
+  const data = {
+    exportedAt: new Date().toISOString(),
+    season: { id: sid, name: meta.name, createdAt: meta.createdAt },
+    members: state.members.map(m => {
+      const g = growthState.members.find(x => x.id === m.id);
+      return { id: m.id, nickname: m.nickname, deckSurvey: { decks: m.decks }, pioneerDeck: { history: g ? g.history : [] } };
+    })
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'guild-backup_' + String(meta.name || sid).replace(/\s+/g, '') + '_' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------- 상단 바 / 읽기 전용 표시 ----------
+function applyReadOnlyUI(){
+  const ro = isReadOnly();
+  document.body.classList.toggle('readonly', ro);
+  document.querySelectorAll('#member-area .name-input, #member-area .level-input').forEach(i => { i.readOnly = ro; });
+}
+
+function renderTopbar(){
+  const el = document.getElementById('topbar');
+  if (!el) return;
+  if (!adminAuthed || !seasonState.view){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+  const opts = sortedSeasonIds().map(id =>
+    '<option value="' + id + '"' + (id === seasonState.view ? ' selected' : '') + '>' +
+    escapeAttr(seasonState.list[id].name || id) + (id === seasonState.current ? ' (현재)' : '') + '</option>'
+  ).join('');
+  const ro = isReadOnly();
+  el.innerHTML =
+    '<div class="topbar-inner">' +
+      '<span class="season-label">시즌</span>' +
+      '<select id="season-select">' + opts + '</select>' +
+      (ro ? '<span class="season-badge past">지난 시즌 · 읽기 전용</span><button class="btn btn-sm" id="btn-to-current">현재 시즌으로</button>'
+          : '<span class="season-badge now">현재 시즌</span>') +
+      '<span class="topbar-spacer"></span>' +
+      '<button class="btn btn-sm" id="btn-new-season">+ 새 시즌</button>' +
+      '<button class="btn btn-sm" id="btn-backup">백업 받기</button>' +
+      '<button class="btn btn-sm" id="btn-logout">로그아웃</button>' +
+    '</div>';
+  document.getElementById('season-select').addEventListener('change', e => switchSeason(e.target.value));
+  const toCur = document.getElementById('btn-to-current');
+  if (toCur) toCur.addEventListener('click', () => switchSeason(seasonState.current));
+  document.getElementById('btn-new-season').addEventListener('click', createNewSeason);
+  document.getElementById('btn-backup').addEventListener('click', exportBackup);
+  document.getElementById('btn-logout').addEventListener('click', logoutAdmin);
+}
+
+let metaRef = null, metaCb = null;
+function attachMetaListener(){
+  if (metaRef) return;
+  metaRef = db.ref('meta');
+  metaCb = snap => {
+    const meta = snap.val() || {};
+    seasonState.list = meta.seasons || {};
+    if (meta.currentSeason) seasonState.current = meta.currentSeason;
+    if (adminAuthed){ renderTopbar(); applyReadOnlyUI(); }
+  };
+  metaRef.on('value', metaCb);
+}
+
+// ---------- 관리자 입장 ----------
+function renderNoStorage(){
+  document.getElementById('app').innerHTML =
+    '<div class="empty">⚠️ Firebase가 연결되지 않았어요.<br>이 파일 맨 위 <code>firebaseConfig</code> 값을 확인해 주세요.</div>';
+}
+
+function renderLogin(errorMsg){
+  const tb = document.getElementById('topbar');
+  if (tb){ tb.style.display = 'none'; tb.innerHTML = ''; }
+  document.getElementById('app').innerHTML =
+    '<div class="login-wrap">' +
+      '<h1>길드 운영 도구</h1>' +
+      '<p>관리자 전용 화면이에요.</p>' +
+      '<input type="password" id="admin-pw" placeholder="관리자 비밀번호" autocomplete="off" />' +
+      '<button class="btn btn-primary" id="admin-login-btn">들어가기</button>' +
+      '<div class="login-error" id="login-error">' + (errorMsg || '') + '</div>' +
+    '</div>';
+  const input = document.getElementById('admin-pw');
+  const submit = () => {
+    if (input.value === ADMIN_PASSWORD){
+      sessionStorage.setItem('guildAdminAuthed', '1');
+      adminAuthed = true;
+      bootAdmin();
+    } else {
+      document.getElementById('login-error').textContent = '비밀번호가 올바르지 않아요';
+      input.value = '';
+      input.focus();
+    }
+  };
+  document.getElementById('admin-login-btn').addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  input.focus();
+}
+
+function logoutAdmin(){
+  detachSeason();
+  if (metaRef && metaCb){ metaRef.off('value', metaCb); }
+  metaRef = null; metaCb = null;
+  sessionStorage.removeItem('guildAdminAuthed');
+  adminAuthed = false;
+  seasonState.view = null;
+  document.body.classList.remove('readonly');
+  renderLogin();
+}
+
+async function bootAdmin(){
+  bootstrapLoadingState();
+  try{
+    await ensureSeasons();
+    attachMetaListener();
+    await attachSeason(seasonState.view);
+    renderTopbar();
+    navigateTo('home');
+  }catch(e){
+    console.error('[관리자 화면 시작 실패]', e);
+    document.getElementById('app').innerHTML =
+      '<div class="empty">불러오지 못했어요: ' + escapeAttr(describeStorageError(e)) +
+      '<br><button class="btn" style="margin-top:14px" onclick="bootAdmin()">다시 시도</button></div>';
+  }
+}
+
+// ============================================================
+// Router: 한 파일 안에서 홈 / 덱 조사부 / 개척덱 화면만 갈아끼워요.
 // ============================================================
 let currentPage = 'home';
 
 function navigateTo(page){
   currentPage = page;
-  if (page === 'tracker'){
-    bootstrapLoadingState();
-    loadData();
-  } else if (page === 'growth'){
-    bootstrapLoadingState();
-    growthLoadData();
-  } else {
-    renderHome();
-  }
+  if (page === 'tracker') renderShell();
+  else if (page === 'growth') growthRenderShell();
+  else renderHome();
+  applyReadOnlyUI();
 }
 
 function renderHome(){
@@ -2190,7 +2555,17 @@ function renderHome(){
   `;
 }
 
-renderHome();
+function startApp(){
+  if (!STORAGE_AVAILABLE){ renderNoStorage(); return; }
+  if (sessionStorage.getItem('guildAdminAuthed') === '1'){
+    adminAuthed = true;
+    bootAdmin();
+  } else {
+    renderLogin();
+  }
+}
+
+startApp();
 
 </script>
 </body>
