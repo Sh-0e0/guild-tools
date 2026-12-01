@@ -260,9 +260,11 @@ async function init(){
     const rs = (await db.ref('seasons/' + cur + '/roster').once('value')).val() || {};
     S.roster = rosterFrom(rs);
 
+    history.replaceState({ guildMemberPage: 'picker' }, '', location.href);
     let remembered = null;
     try{ remembered = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null'); }catch(e){}
     if (remembered && remembered.sid === cur && S.roster.some(r => r.id === remembered.id)){
+      history.pushState({ guildMemberPage: 'member', id: remembered.id }, '', location.href);
       await pickMember(remembered.id);
     } else {
       renderPicker();
@@ -282,15 +284,15 @@ function headerHtml(){
 // ---------- 닉네임 고르기 ----------
 function renderPicker(){
   $('#app').innerHTML = headerHtml() +
-    '<div class="picker-label">내 닉네임을 골라주세요</div>' +
+    '<div class="picker-label">내 게임 계정(닉네임)을 골라주세요</div>' +
     '<input type="text" id="nick-search" placeholder="닉네임 검색" autocomplete="off" />' +
     '<div id="nick-list"></div>' +
     '<div class="add-self">' +
-      '<button class="add-self-toggle" id="add-self-toggle">내 이름이 없어요 → 직접 추가</button>' +
+      '<button class="add-self-toggle" id="add-self-toggle">내 계정이 명단에 없어요 → 직접 추가</button>' +
       '<div id="add-self-box" hidden>' +
-        '<p class="hint">게임에서 쓰는 닉네임을 그대로 입력해 주세요. 철자나 띄어쓰기가 다르면 관리자가 찾기 어려워요.</p>' +
-        '<input type="text" id="new-name" maxlength="' + MAX_NAME + '" placeholder="내 닉네임" autocomplete="off" />' +
-        '<button class="save-inline" id="add-self-btn">추가하고 입장</button>' +
+        '<p class="hint">게임에서 쓰는 계정명(닉네임)을 입력해 주세요. 추가하면 지휘부 명단에도 바로 등록돼요.</p>' +
+        '<input type="text" id="new-name" maxlength="' + MAX_NAME + '" placeholder="게임 계정명(닉네임)" autocomplete="off" />' +
+        '<button class="save-inline" id="add-self-btn">계정 추가하고 입장</button>' +
         '<div class="notice err" id="add-self-err" hidden></div>' +
       '</div>' +
     '</div>';
@@ -305,7 +307,7 @@ function renderPicker(){
   input.addEventListener('input', draw);
   $('#nick-list').addEventListener('click', e => {
     const b = e.target.closest('button[data-id]');
-    if (b) pickMember(b.dataset.id);
+    if (b){ history.pushState({ guildMemberPage: 'member', id: b.dataset.id }, '', location.href); pickMember(b.dataset.id); }
   });
   draw();
 
@@ -342,6 +344,7 @@ async function addSelf(){
     const dup = S.roster.find(r => nameKey(r.nickname) === nameKey(name));
     if (dup){
       S.busy = false;
+      history.pushState({ guildMemberPage: 'member', id: dup.id }, '', location.href);
       await pickMember(dup.id);
       setNotice('ok', '이미 명단에 있는 이름이라, 그 이름으로 들어왔어요.');
       return;
@@ -351,6 +354,7 @@ async function addSelf(){
     bumpSelfAdd();
     S.roster.push({ id, nickname: name });
     S.busy = false;
+    history.pushState({ guildMemberPage: 'member', id }, '', location.href);
     await pickMember(id);
     setNotice('ok', '명단에 추가했어요. 이제 정보를 입력해 주세요.');
   }catch(e){
@@ -453,7 +457,7 @@ function formHtml(){
 function renderMain(){
   const note = S.notice ? '<div class="notice ' + S.notice.kind + '">' + esc(S.notice.text) + '</div>' : '';
   $('#app').innerHTML = headerHtml() +
-    '<div class="who"><span class="nick">' + esc(S.me.nickname) + '</span><button class="change" data-act="change">내가 아니에요</button></div>' +
+    '<div class="who"><span class="nick">' + esc(S.me.nickname) + '</span><button class="change" data-act="change">← 계정 선택으로</button></div>' +
     '<div class="tabs">' +
       '<button class="tab ' + (S.tab === 'tracker' ? 'active' : '') + '" data-act="tab" data-v="tracker">덱 조사</button>' +
       '<button class="tab ' + (S.tab === 'growth' ? 'active' : '') + '" data-act="tab" data-v="growth">개척덱</button>' +
@@ -485,7 +489,11 @@ document.addEventListener('click', e => {
   const gi = parseInt(b.dataset.g, 10);
   const gens = () => (S.tab === 'tracker') ? S.decks[S.activeDeck].generals : S.growth.generals;
 
-  if (act === 'change'){ try{ localStorage.removeItem(REMEMBER_KEY); }catch(_){} S.me = null; return renderPicker(); }
+  if (act === 'change'){
+    try{ localStorage.removeItem(REMEMBER_KEY); }catch(_){}
+    if (history.state && history.state.guildMemberPage === 'member') return history.back();
+    S.me = null; return renderPicker();
+  }
   if (act === 'tab'){ S.tab = b.dataset.v; S.notice = null; return renderMain(); }
   if (act === 'save'){ return S.tab === 'tracker' ? saveTracker() : saveGrowth(); }
 
@@ -506,6 +514,17 @@ document.addEventListener('click', e => {
   if (act === 'rank'){ const g = gens()[gi]; g.rank = (g.rank === 'regular') ? 'elite' : 'regular'; return renderFormOnly(); }
   if (act === 'lvl'){ const g = gens()[gi]; g.level = Math.max(0, (g.level || 0) + parseInt(b.dataset.d, 10)); return renderFormOnly(); }
   if (act === 'terr'){ S.growth.territory = parseInt(b.dataset.v, 10); return renderFormOnly(); }
+});
+
+// 모바일 브라우저의 시스템 뒤로가기로 계정 선택 화면에 돌아가요.
+window.addEventListener('popstate', e => {
+  const page = e.state && e.state.guildMemberPage;
+  if (page === 'member' && e.state.id){ pickMember(e.state.id); return; }
+  if (page === 'picker'){
+    try{ localStorage.removeItem(REMEMBER_KEY); }catch(_){}
+    S.me = null;
+    renderPicker();
+  }
 });
 
 // ---------- 저장 ----------

@@ -153,6 +153,36 @@
   .quick-add-box input:focus{ outline:none; border-color: var(--gold); }
   .quick-add-box input::placeholder{ color: var(--text-faint); }
 
+  /* ---------- deck composition lookup ---------- */
+  .analysis-panel{ margin: 4px 0 26px; }
+  .analysis-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:12px; }
+  .analysis-head h2{ margin:0 0 4px; font-size:18px; }
+  .analysis-head p{ margin:0; color:var(--text-muted); font-size:13px; line-height:1.5; }
+  .analysis-search{ width:100%; max-width:420px; background:var(--surface); border:1px solid var(--border); color:var(--text); padding:12px 14px; border-radius:var(--radius); font:inherit; }
+  .analysis-search:focus{ outline:none; border-color:var(--gold); }
+  .analysis-mode-tabs{ display:flex; gap:6px; border-bottom:1px solid var(--border); margin-bottom:16px; }
+  .analysis-tab{ position:relative; background:transparent; color:var(--text-muted); padding:10px 12px; font-size:13px; font-weight:700; }
+  .analysis-tab.active{ color:var(--accent); }
+  .analysis-tab.active::after{ content:""; position:absolute; height:2px; left:8px; right:8px; bottom:-1px; background:var(--accent); }
+  .analysis-note{ color:var(--text-muted); font-size:12.5px; line-height:1.55; margin:0 0 12px; }
+  .tier-deck-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:10px; margin-top:14px; }
+  .tier-deck-card{ min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px 14px; }
+  .tier-deck-card h3{ font-size:14px; line-height:1.5; margin:0 0 9px; }
+  .tier-deck-empty{ color:var(--text-faint); font-size:12.5px; padding:4px 0; }
+  .analysis-results{ display:grid; gap:10px; margin-top:14px; }
+  .analysis-group{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+  .analysis-group-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--border-soft); }
+  .analysis-group-head strong{ font-size:15px; }
+  .analysis-count{ color:var(--text-muted); font-size:12.5px; white-space:nowrap; }
+  .analysis-breakdown{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .analysis-tier{ border-radius:20px; padding:4px 9px; font-size:12px; font-weight:700; background:var(--surface-2); color:var(--text-muted); }
+  .analysis-tier.high{ background:var(--full-soft); color:var(--full); }
+  .analysis-tier.mid{ background:var(--gold-soft); color:var(--gold); }
+  .analysis-tier.low{ background:var(--stale-soft); color:var(--stale); }
+  .analysis-members{ display:flex; flex-wrap:wrap; gap:6px 14px; color:var(--text-muted); font-size:12.5px; }
+  .analysis-empty{ padding:24px 16px; text-align:center; color:var(--text-muted); border:1px dashed var(--border); border-radius:var(--radius); }
+  @media (max-width:600px){ .analysis-head{ align-items:stretch; flex-direction:column; } .analysis-search{ max-width:none; } }
+
   /* ---------- empty state ---------- */
   .empty{
     border: 1px dashed var(--border);
@@ -873,6 +903,10 @@ let state = {
   search: '',
   loaded: false,
   viewMode: 'detail',   // 'detail' | 'summary'
+  analysisMode: false,
+  analysisQuery: '',
+  analysisType: 'general',
+  tierDeckQuery: '',
   activeDeck: {}         // memberId -> currently viewed deck index
 };
 
@@ -1230,11 +1264,29 @@ function renderShell(){
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
       <button class="btn" id="view-toggle-btn" onclick="toggleViewMode()">간소화 보기</button>
+      <button class="btn" id="analysis-toggle-btn" onclick="toggleDeckAnalysis()">장수별 구성 조회</button>
       <button class="btn btn-primary edit-only" onclick="openAddModal(addMembersBulk)">+ 여러 명 등록</button>
       <button class="btn btn-danger edit-only" onclick="resetMembers()">명단 초기화</button>
     </div>
 
     <div id="member-area"></div>
+    <section class="analysis-panel" id="analysis-panel" hidden>
+      <div class="analysis-mode-tabs" role="tablist" aria-label="덱 조회 방식">
+        <button class="analysis-tab active" id="analysis-tab-general" type="button" onclick="setAnalysisType('general')">장수별 구성</button>
+        <button class="analysis-tab" id="analysis-tab-tier" type="button" onclick="setAnalysisType('tier')">주요 티어덱</button>
+      </div>
+      <section id="analysis-general-section">
+        <div class="analysis-head"><div><h2>장수별 덱 구성</h2><p>장수 이름을 검색하면 해당 장수가 포함된 덱을 구성과 진급 그룹별로 모아 보여줍니다.</p></div></div>
+        <input class="analysis-search" id="analysis-general-input" type="search" placeholder="예: 여포" autocomplete="off" />
+        <div class="analysis-results" id="analysis-results"></div>
+      </section>
+      <section id="analysis-tier-section" hidden>
+        <div class="analysis-head"><div><h2>주요 티어덱 현황</h2><p>명장 조합별 등록 인원과 진급 그룹을 확인합니다.</p></div></div>
+        <p class="analysis-note">덱의 장수 3명이 목록 조합과 모두 일치하면 집계합니다. 장수 순서는 달라도 같은 조합으로 봅니다.</p>
+        <input class="analysis-search" id="analysis-tier-input" type="search" placeholder="덱 이름 또는 장수 검색" autocomplete="off" />
+        <div class="tier-deck-list" id="analysis-tier-results"></div>
+      </section>
+    </section>
   `;
 
   document.getElementById('search-input').value = state.search;
@@ -1254,6 +1306,18 @@ function renderShell(){
   document.getElementById('quick-add-btn').addEventListener('click', submitQuickAdd);
   quickInput.addEventListener('keydown', function(e){
     if (e.key === 'Enter') submitQuickAdd();
+  });
+
+  const analysisInput = document.getElementById('analysis-general-input');
+  analysisInput.value = state.analysisQuery;
+  analysisInput.addEventListener('input', e => {
+    state.analysisQuery = e.target.value;
+    renderDeckAnalysis();
+  });
+  document.getElementById('analysis-tier-input').value = state.tierDeckQuery;
+  document.getElementById('analysis-tier-input').addEventListener('input', e => {
+    state.tierDeckQuery = e.target.value;
+    renderTierDeckAnalysis();
   });
 
   renderMemberArea();
@@ -1287,12 +1351,167 @@ function _renderMemberAreaCore(){
         e.target.value
       );
     });
+    input.addEventListener('change', renderDeckAnalysis);
   });
 }
 
 function renderMemberArea(){
   _renderMemberAreaCore();
   applyReadOnlyUI();
+  renderDeckAnalysis();
+  renderTierDeckAnalysis();
+}
+
+function toggleDeckAnalysis(){
+  state.analysisMode = !state.analysisMode;
+  const analysis = document.getElementById('analysis-panel');
+  const members = document.getElementById('member-area');
+  const button = document.getElementById('analysis-toggle-btn');
+  if (!analysis || !members || !button) return;
+  analysis.hidden = !state.analysisMode;
+  members.hidden = state.analysisMode;
+  button.textContent = state.analysisMode ? '목록으로 보기' : '장수별 구성 조회';
+  if (state.analysisMode){
+    setAnalysisType(state.analysisType);
+  }
+}
+
+function setAnalysisType(type){
+  state.analysisType = type === 'tier' ? 'tier' : 'general';
+  const isTier = state.analysisType === 'tier';
+  document.getElementById('analysis-general-section').hidden = isTier;
+  document.getElementById('analysis-tier-section').hidden = !isTier;
+  document.getElementById('analysis-tab-general').classList.toggle('active', !isTier);
+  document.getElementById('analysis-tab-tier').classList.toggle('active', isTier);
+  const input = document.getElementById(isTier ? 'analysis-tier-input' : 'analysis-general-input');
+  if (input) input.focus();
+  if (isTier) renderTierDeckAnalysis();
+  else renderDeckAnalysis();
+}
+
+function deckTier(average){
+  if (average >= 4) return 'high';
+  if (average >= 2) return 'mid';
+  return 'low';
+}
+
+function renderDeckAnalysis(){
+  const results = document.getElementById('analysis-results');
+  if (!results) return;
+  const query = state.analysisQuery.trim().toLocaleLowerCase();
+  if (!query){ results.innerHTML = '<div class="analysis-empty">장수 이름을 입력하면 덱 구성을 조회할 수 있어요.</div>'; return; }
+
+  const groups = new Map();
+  state.members.forEach(member => (member.decks || []).forEach((deck, deckIndex) => {
+    const generals = (deck.generals || []).slice(0, 3);
+    if (!generals.some(g => String(g.name || '').trim().toLocaleLowerCase().includes(query))) return;
+    const names = generals.map(g => String(g.name || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+    const composition = names.length ? names.join(' · ') : '장수 이름 미입력';
+    const key = names.map(normalizeDeckGeneral).sort().join('\u001f') || '__empty__';
+    const average = generals.reduce((sum, g) => sum + totalLevel(g), 0) / 3;
+    const tier = deckTier(average);
+    if (!groups.has(key)) groups.set(key, { composition, members: new Map() });
+    const group = groups.get(key);
+    const previous = group.members.get(member.id);
+    if (!previous) group.members.set(member.id, { nickname: member.nickname, decks: [deckIndex + 1], tier });
+    else {
+      previous.decks.push(deckIndex + 1);
+      if ({ low: 0, mid: 1, high: 2 }[tier] > { low: 0, mid: 1, high: 2 }[previous.tier]) previous.tier = tier;
+    }
+  }));
+
+  const list = Array.from(groups.values()).sort((a, b) => b.members.size - a.members.size || a.composition.localeCompare(b.composition, 'ko'));
+  if (!list.length){ results.innerHTML = '<div class="analysis-empty">“' + escapeAttr(state.analysisQuery.trim()) + '”가 포함된 덱을 찾지 못했어요.</div>'; return; }
+  const label = { high: '고진급', mid: '중진급', low: '저진급' };
+  results.innerHTML = list.map(group => {
+    const members = Array.from(group.members.values());
+    const counts = { high: 0, mid: 0, low: 0 };
+    members.forEach(row => counts[row.tier]++);
+    const deckCount = members.reduce((sum, row) => sum + row.decks.length, 0);
+    const badges = ['high', 'mid', 'low'].map(t => '<span class="analysis-tier ' + t + '">' + label[t] + ' ' + counts[t] + '</span>').join('');
+    const memberList = members.map(row => '<span>' + escapeAttr(row.nickname) + ' · 덱 ' + row.decks.join(', ') + ' · ' + label[row.tier] + '</span>').join('');
+    return '<article class="analysis-group"><div class="analysis-group-head"><strong>' + escapeAttr(group.composition) + '</strong><span class="analysis-count">' + members.length + '명 · ' + deckCount + '개 덱</span></div><div class="analysis-breakdown">' + badges + '</div><div class="analysis-members">' + memberList + '</div></article>';
+  }).join('');
+}
+
+function normalizeDeckGeneral(name){
+  return String(name || '').replace(/\s+/g, '').toLocaleLowerCase();
+}
+
+const TIER_DECKS = [
+  ['40Y여포', 'SP법정', 'SP황보숭'],
+  ['40Y여포', 'SP법정', '허유'],
+  ['40Y여포', 'SP법정', '정보'],
+  ['SP조조', 'SP노식', 'SP초선'],
+  ['SP동탁', 'SP노식', 'SP초선'],
+  ['CO대교', '장료', '좌자'],
+  ['SP마초', 'SP황보숭', '허유'],
+  ['SP조조', 'SP동탁', 'SP초선'],
+  ['SP관우', 'SP법정', 'CO성채'],
+  ['SP관우', 'SP법정', '마대'],
+  ['CO대교', '손상향', 'CO소교'],
+  ['가후', 'SP동탁', 'SP초선'],
+  ['손상향', '능통', '주태'],
+  ['허유', '여포', '주유'],
+  ['SP주유', '육손', '정보'],
+  ['방통', '제갈량', 'SP법정'],
+  ['강유', '방통', '제갈량'],
+  ['주유', '태사자', 'SP여몽'],
+  ['SP주유', '육손', 'SP여몽'],
+  ['주유', '육손', '여몽'],
+  ['감녕', '태사자', 'SP여몽'],
+  ['감녕', '태사자', '주태'],
+  ['손권', '능통', '주태'],
+  ['주태', '손상향', '능통'],
+  ['SP제갈량', '관흥', '장포'],
+  ['SP순욱', '가후', 'SP곽가'],
+  ['SP순욱', '순유', 'SP곽가'],
+  ['SP순욱', '가후', '왕이'],
+  ['주태', '장비', 'SP주준'],
+  ['주태', '위연', 'SP원소'],
+  ['SP관우', '강유', 'SP법정'],
+  ['SP관우', '제갈량', 'SP법정'],
+  ['여포', 'CO소교', '곽가'],
+  ['초선', '장각', '좌자'],
+  ['장각', '우길', '좌자']
+].map(generals => ({ generals, key: generals.map(normalizeDeckGeneral).sort().join('|') }));
+
+function renderTierDeckAnalysis(){
+  const results = document.getElementById('analysis-tier-results');
+  if (!results) return;
+  const query = normalizeDeckGeneral(state.tierDeckQuery);
+  const matchedDecks = new Map();
+  state.members.forEach(member => (member.decks || []).forEach((deck, deckIndex) => {
+    const generals = (deck.generals || []).slice(0, 3);
+    if (generals.length !== 3 || generals.some(g => !normalizeDeckGeneral(g.name))) return;
+    const key = generals.map(g => normalizeDeckGeneral(g.name)).sort().join('|');
+    if (!matchedDecks.has(key)) matchedDecks.set(key, []);
+    matchedDecks.get(key).push({ member, deckIndex, tier: deckTier(generals.reduce((sum, g) => sum + totalLevel(g), 0) / 3) });
+  }));
+
+  const label = { high: '고진급', mid: '중진급', low: '저진급' };
+  const tierOrder = { low: 0, mid: 1, high: 2 };
+  const decks = TIER_DECKS.filter(deck => !query || normalizeDeckGeneral(deck.generals.join(' ')).includes(query));
+  if (!decks.length){ results.innerHTML = '<div class="analysis-empty">검색한 티어덱을 찾지 못했어요.</div>'; return; }
+  results.innerHTML = decks.map(deck => {
+    const uniqueMembers = new Map();
+    (matchedDecks.get(deck.key) || []).forEach(row => {
+      const previous = uniqueMembers.get(row.member.id);
+      if (!previous) uniqueMembers.set(row.member.id, { nickname: row.member.nickname, decks: [row.deckIndex + 1], tier: row.tier });
+      else {
+        previous.decks.push(row.deckIndex + 1);
+        if (tierOrder[row.tier] > tierOrder[previous.tier]) previous.tier = row.tier;
+      }
+    });
+    const rows = Array.from(uniqueMembers.values());
+    const counts = { high: 0, mid: 0, low: 0 };
+    rows.forEach(row => counts[row.tier]++);
+    const badges = ['high', 'mid', 'low'].map(t => '<span class="analysis-tier ' + t + '">' + label[t] + ' ' + counts[t] + '</span>').join('');
+    const members = rows.length
+      ? rows.map(row => '<span>' + escapeAttr(row.nickname) + (row.decks.length > 1 ? ' · 덱 ' + row.decks.join(', ') : '') + ' · ' + label[row.tier] + '</span>').join('')
+      : '<span class="tier-deck-empty">아직 조사부에 등록된 인원이 없어요.</span>';
+    return '<article class="tier-deck-card"><h3>' + escapeAttr(deck.generals.join(' · ')) + '</h3><div class="analysis-breakdown"><span class="analysis-count">' + rows.length + '명</span>' + badges + '</div><div class="analysis-members">' + members + '</div></article>';
+  }).join('');
 }
 
 function bootstrapLoadingState(){
