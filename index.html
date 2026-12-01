@@ -3033,7 +3033,7 @@ async function bootAdmin(){
     attachMetaListener();
     await attachSeason(seasonState.view);
     renderTopbar();
-    navigateTo('tracker');
+    navigateTo('home');
   }catch(e){
     console.error('[관리자 화면 시작 실패]', e);
     document.getElementById('app').innerHTML =
