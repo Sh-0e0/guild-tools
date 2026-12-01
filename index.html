@@ -690,15 +690,23 @@ header{
   .growth-chart-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:15px; }
   .growth-chart-head h2{ margin:0 0 5px; font-size:19px; }
   .growth-chart-head p{ margin:0; color:var(--text-muted); font-size:12.5px; line-height:1.5; }
+  .growth-chart-filter-row{ display:grid; grid-template-columns:auto 1fr minmax(180px,260px); align-items:center; gap:14px; padding:12px; margin:0 0 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .growth-chart-filter-label{ color:var(--text-muted); font-size:12px; font-weight:700; }
+  .growth-chart-period{ min-height:36px; padding:0 11px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); color:var(--text); }
+  .growth-chart-tiers{ display:flex; gap:6px; flex-wrap:wrap; }
+  .growth-chart-tiers .filter-pill{ border-radius:8px; }
+  .growth-chart-search{ min-width:0; width:100%; min-height:38px; padding:0 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); }
+  .growth-actions .growth-member-search{ flex:1 1 220px; }
   .tracker-members-area{ margin-top:3px; }
   .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:14px; }
   .tracker-grid .card{ padding:18px 20px 17px; }
-  .tracker-column-head{ display:grid; grid-template-columns:minmax(210px,.85fr) minmax(0,1.9fr) minmax(190px,.8fr); gap:12px; align-items:center; margin:0 0 4px; padding:9px 12px; border-radius:7px; background:var(--surface-2); color:var(--text-muted); font-size:11px; font-weight:700; }
-  .tracker-grid .general-row{ display:grid; grid-template-columns:minmax(210px,.85fr) minmax(0,1.9fr) minmax(190px,.8fr); gap:12px; align-items:center; padding:15px 0 14px; }
+  .tracker-column-head{ display:grid; grid-template-columns:minmax(290px,1.1fr) minmax(0,2fr) minmax(190px,.8fr); gap:12px; align-items:center; margin:0 0 4px; padding:9px 12px; border-radius:7px; background:var(--surface-2); color:var(--text-muted); font-size:11px; font-weight:700; }
+  .tracker-grid .general-row{ display:grid; grid-template-columns:minmax(290px,1.1fr) minmax(0,2fr) minmax(190px,.8fr); gap:12px; align-items:center; padding:15px 0 14px; min-width:0; }
   .tracker-grid .general-top{ grid-column:1; grid-row:1; margin:0; }
   .tracker-grid .general-name-check{ grid-column:1/-1; grid-row:2; margin:0; }
-  .tracker-grid .name-input{ min-height:32px; font-size:15px; }
-  .tracker-grid .total-badge{ font-size:12px; padding:5px 10px; }
+  .tracker-grid .general-top{ min-width:0; }
+  .tracker-grid .name-input{ min-width:0; width:100%; flex:1 1 80px; min-height:32px; font-size:15px; }
+  .tracker-grid .total-badge{ flex:none; white-space:nowrap; font-size:12px; padding:5px 10px; }
   .tracker-grid .metric-grid{ grid-column:2; grid-row:1; grid-template-columns:1.2fr .9fr .9fr; gap:9px; margin:0; }
   .tracker-grid .metric{ padding:9px; }
   .tracker-grid .metric .m-label{ font-size:11.5px; margin-bottom:7px; }
@@ -706,8 +714,8 @@ header{
   .tracker-grid .tactic-toggle{ grid-column:3; grid-row:1; align-self:stretch; gap:7px; }
   .tracker-grid .tactic-btn{ min-height:34px; font-size:12px; }
   .growth-members-area{ margin-top:2px; }
-  @media(max-width:980px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .general-row{ grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr); } .tracker-grid .metric-grid{ grid-column:2; grid-row:1; } .tracker-grid .tactic-toggle{ grid-column:2; grid-row:2; } .tracker-grid .general-name-check{ grid-row:3; } .tracker-column-head{ grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr); } .tracker-column-head span:last-child{ display:none; } }
-  @media(max-width:700px){ .tracker-toolbar-main{ align-items:stretch; } .tracker-mode-actions{ flex:1 1 100%; } .tracker-mode-actions .btn{ flex:1; } .tracker-danger{ margin-left:0; } .growth-header{ align-items:flex-start; flex-direction:column; } .growth-actions{ align-items:stretch; } .growth-actions .search-box{ flex-basis:100%; } .growth-view-row{ align-items:flex-start; flex-direction:column; } .growth-view-row .view-tabs{ width:100%; overflow:auto; } .growth-view-row .view-tab{ flex:1 0 auto; } .growth-chart-head{ flex-direction:column; } .tracker-grid .general-row{ grid-template-columns:minmax(0,1fr); gap:10px; } .tracker-grid .general-top{ grid-column:1; grid-row:1; } .tracker-grid .metric-grid{ grid-column:1; grid-row:2; } .tracker-grid .tactic-toggle{ grid-column:1; grid-row:3; } .tracker-grid .general-name-check{ grid-column:1; grid-row:4; } .tracker-column-head{ display:none; } }
+  @media(max-width:980px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .general-row{ grid-template-columns:minmax(240px,1fr) minmax(0,1.2fr); } .tracker-grid .metric-grid{ grid-column:2; grid-row:1; } .tracker-grid .tactic-toggle{ grid-column:2; grid-row:2; } .tracker-grid .general-name-check{ grid-row:3; } .tracker-column-head{ grid-template-columns:minmax(240px,1fr) minmax(0,1.2fr); } .tracker-column-head span:last-child{ display:none; } }
+  @media(max-width:700px){ .tracker-toolbar-main{ align-items:stretch; } .tracker-mode-actions{ flex:1 1 100%; } .tracker-mode-actions .btn{ flex:1; } .tracker-danger{ margin-left:0; } .growth-header{ align-items:flex-start; flex-direction:column; } .growth-actions{ align-items:stretch; } .growth-actions .search-box{ flex-basis:100%; } .growth-view-row{ align-items:flex-start; flex-direction:column; } .growth-view-row .view-tabs{ width:100%; overflow:auto; } .growth-view-row .view-tab{ flex:1 0 auto; } .growth-chart-head{ flex-direction:column; } .growth-chart-filter-row{ grid-template-columns:1fr; gap:9px; } .growth-chart-tiers{ overflow:auto; flex-wrap:nowrap; } .growth-chart-tiers .filter-pill{ flex:0 0 auto; } .tracker-grid .general-row{ grid-template-columns:minmax(0,1fr); gap:10px; } .tracker-grid .general-top{ grid-column:1; grid-row:1; } .tracker-grid .metric-grid{ grid-column:1; grid-row:2; } .tracker-grid .tactic-toggle{ grid-column:1; grid-row:3; } .tracker-grid .general-name-check{ grid-column:1; grid-row:4; } .tracker-column-head{ display:none; } }
   @media(max-width:700px){ .tracker-grid .metric-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .metric-grid .metric:first-child{ grid-column:1/-1; } }
   @media(max-width:460px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .growth-stat-card{ padding:11px; } .growth-stat-card .num{ font-size:23px; } .growth-tier-counts{ gap:8px; flex-wrap:wrap; } .growth-tier-count{ gap:4px; } .growth-tier-count .num{ font-size:20px; } .tracker-toolbar-actions .search-box{ flex-basis:100%; } .tracker-grid .card{ padding:15px; } }
 
@@ -1750,8 +1758,16 @@ let growthState = {
   loaded: false,
   viewMode: 'detail',      // 'detail' | 'summary' | 'graph' | 'territory'
   groupFilter: 'all',      // 'all' | 'high' | 'mid' | 'low' | 'unregistered'
-  staleOnly: false
+  staleOnly: false,
+  chartPeriod: '7', chartTier: 'all', chartSearch: ''
 };
+
+const SEASON_STARTS = { '시즌 6': new Date('2026-12-05T11:00:00+09:00').getTime() };
+function growthInputsOpen(){
+  const name = ((seasonState.list[seasonState.view] || {}).name || '').replace(/\s/g, '');
+  const start = Object.entries(SEASON_STARTS).find(([n]) => n.replace(/\s/g, '') === name);
+  return !start || Date.now() >= start[1];
+}
 
 function getLatestSnapshot(member){
   return member.history.length ? member.history[member.history.length - 1] : null;
@@ -1927,7 +1943,7 @@ function generalEditRowHtml(member, snap, gIndex){
           <button class="bin-toggle ${g.image?'on':''}" onclick="toggleBinaryFieldP('${member.id}', ${gIndex}, 'image')">${g.image?'보유':'미보유'}</button>
         </div>
       </div>
-      <div class="level-row">
+      ${growthInputsOpen() ? `<div class="level-row">
         <div class="m-label">레벨</div>
         <div class="level-field">
           <button class="level-btn" onclick="stepLevel('${member.id}', ${gIndex}, -1)">−</button>
@@ -1935,7 +1951,7 @@ function generalEditRowHtml(member, snap, gIndex){
             data-member-id="${member.id}" data-g-index="${gIndex}" />
           <button class="level-btn" onclick="stepLevel('${member.id}', ${gIndex}, 1)">+</button>
         </div>
-      </div>
+      </div>` : ''}
     </div>
   `;
 }
@@ -1956,10 +1972,10 @@ function memberCardHtml(member){
         <button class="icon-btn" onclick="growthConfirmRemove('${member.id}')" title="맹원 삭제">✕</button>
       </div>
       ${rows}
-      <div class="territory-row">
+      ${growthInputsOpen() ? `<div class="territory-row">
         <div class="m-label">점령한 최대 토지 레벨 (3~10)</div>
         ${pipsHtmlTerritory(member.id, snap.territory)}
-      </div>
+      </div>` : ''}
       <div class="updated-note">마지막 기록: ${formatHourLabel(snap.hourKey)}</div>
     </div>
   `;
@@ -2015,16 +2031,21 @@ function avg(arr){ return arr.reduce((a,b)=>a+b, 0) / arr.length; }
 
 function buildGrowthSeries(){
   const hourSet = new Set();
-  growthState.members.forEach(m => m.history.forEach(h => hourSet.add(h.hourKey)));
-  const hours = Array.from(hourSet).sort();
+  const query = growthState.chartSearch.trim().toLocaleLowerCase();
+  const members = growthState.members.filter(m => !query || m.nickname.toLocaleLowerCase().includes(query));
+  members.forEach(m => m.history.forEach(h => hourSet.add(h.hourKey)));
+  const cutoff = growthState.chartPeriod === 'all' ? 0 : Date.now() - Number(growthState.chartPeriod) * 86400000;
+  const filteredHours = Array.from(hourSet).sort().filter(h => !cutoff || new Date(h + ':00').getTime() >= cutoff);
+  const hours = filteredHours;
 
   const series = { high: [], mid: [], low: [] };
   hours.forEach(hourKey => {
     const bucket = { high: [], mid: [], low: [] };
-    growthState.members.forEach(member => {
+    members.forEach(member => {
       const snap = snapshotAtOrBefore(member, hourKey);
       if (!snap) return;
-      bucket[tierOf(avgPromotion(snap))].push(avgLevelOf(snap));
+      const tier = tierOf(avgPromotion(snap));
+      if (growthState.chartTier === 'all' || growthState.chartTier === tier) bucket[tier].push(avgLevelOf(snap));
     });
     ['high','mid','low'].forEach(t => {
       if (bucket[t].length) series[t].push({ hourKey, value: avg(bucket[t]) });
@@ -2079,7 +2100,7 @@ function renderGrowthChart(){
   const { hours, high, mid, low } = buildGrowthSeries();
 
   if (!hours.length){
-    container.innerHTML = `<div class="empty">아직 쌓인 기록이 없습니다.<br>상세 입력 화면에서 값을 입력하면 시간대별로 자동 기록돼요.</div>`;
+    container.innerHTML = `<div class="empty">선택한 기간과 조건에 맞는 기록이 없습니다.<br>기간을 늘리거나 맹원 검색어를 지워 보세요.</div>`;
     return;
   }
 
@@ -2120,12 +2141,28 @@ function renderGrowthChart(){
       ${pathAndDots(low, xFor, yFor, '#9C3327')}
     </svg>
     <div class="chart-legend">
-      <span class="legend-item"><i style="background:#8C6A1D"></i>고진급 (평균치)</span>
-      <span class="legend-item"><i style="background:#33684A"></i>중진급 (평균치)</span>
-      <span class="legend-item"><i style="background:#9C3327"></i>저진급 (평균치)</span>
+      ${growthState.chartTier==='all' || growthState.chartTier==='high' ? '<span class="legend-item"><i style="background:#8C6A1D"></i>고진급 (평균치)</span>' : ''}
+      ${growthState.chartTier==='all' || growthState.chartTier==='mid' ? '<span class="legend-item"><i style="background:#33684A"></i>중진급 (평균치)</span>' : ''}
+      ${growthState.chartTier==='all' || growthState.chartTier==='low' ? '<span class="legend-item"><i style="background:#9C3327"></i>저진급 (평균치)</span>' : ''}
       <button class="chart-detail-toggle ${growthChartDetail ? 'on' : ''}" onclick="growthChartToggleDetail()">${growthChartDetail ? '기준선 세밀히 보는 중' : '기준선 세밀히 보기'}</button>
     </div>
   `;
+}
+
+function setGrowthChartPeriod(value){ growthState.chartPeriod = value; renderGrowthChart(); }
+function setGrowthChartTier(value){ growthState.chartTier = value; growthRenderMemberArea(); }
+function setGrowthChartSearch(value){ growthState.chartSearch = value; renderGrowthChart(); }
+function growthChartFilterHtml(){
+  const tiers = [['all','전체'],['high','고진급'],['mid','중진급'],['low','저진급']];
+  return `<div class="growth-chart-filter-row">
+    <label class="growth-chart-filter-label" for="growth-period">기간</label>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <select id="growth-period" class="growth-chart-period" onchange="setGrowthChartPeriod(this.value)">
+        <option value="7" ${growthState.chartPeriod==='7'?'selected':''}>최근 7일</option><option value="30" ${growthState.chartPeriod==='30'?'selected':''}>최근 30일</option><option value="all" ${growthState.chartPeriod==='all'?'selected':''}>전체 기간</option>
+      </select><span class="growth-chart-filter-label">진급 그룹</span><div class="growth-chart-tiers">${tiers.map(([k,n])=>`<button class="filter-pill ${growthState.chartTier===k?'active':''} ${k!=='all'?'tier-'+k:''}" onclick="setGrowthChartTier('${k}')">${n}</button>`).join('')}</div>
+    </div>
+    <input class="growth-chart-search" type="search" placeholder="⌕ 맹원 검색" value="${escapeAttr(growthState.chartSearch)}" oninput="setGrowthChartSearch(this.value)" />
+  </div>`;
 }
 
 function growthChartToggleDetail(){
@@ -2284,13 +2321,14 @@ function growthRenderShell(){
     </div>
 
     <div class="growth-actions">
-      <div class="search-box"><input type="text" id="search-input" placeholder="닉네임으로 검색" /></div>
+      <div class="search-box growth-member-search" id="growth-member-search-wrap"><input type="text" id="search-input" placeholder="닉네임으로 검색" /></div>
       <div class="quick-add-box edit-only">
         <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
       <button class="btn btn-primary edit-only" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
       <button class="btn btn-danger edit-only" onclick="growthResetMembers()">명단 초기화</button>
+      <button class="btn edit-only" onclick="resetSeasonSurveyData()">조사 데이터 초기화</button>
     </div>
 
     <div id="member-area" class="growth-members-area"></div>
@@ -2357,9 +2395,11 @@ function _growthRenderMemberAreaCore(){
   if (!area) return;
 
   if (growthState.viewMode === 'graph'){
+    const memberSearch = document.getElementById('growth-member-search-wrap'); if (memberSearch) memberSearch.style.display = 'none';
     area.innerHTML = `
       <div class="chart-card">
         <div class="growth-chart-head"><div><h2>진급 그룹별 평균 성장</h2><p>각 그룹의 세 장수 평균 레벨을 시간대별로 비교합니다.</p></div></div>
+        ${growthChartFilterHtml()}
         <div class="chart-controls">
           <button class="btn chart-zoom-btn" onclick="growthChartZoomStep(-1)" title="확대">🔍+</button>
           <button class="btn chart-zoom-btn" onclick="growthChartZoomStep(1)" title="축소">🔍−</button>
@@ -2374,6 +2414,7 @@ function _growthRenderMemberAreaCore(){
   }
 
   if (growthState.viewMode === 'territory'){
+    const memberSearch = document.getElementById('growth-member-search-wrap'); if (memberSearch) memberSearch.style.display = 'none';
     area.innerHTML = `
       <div class="chart-card">
         <p class="chart-note">각 맹원의 "점령한 최대 토지 레벨"(가장 최신 기록 기준)을 진급 그룹별로 나눠 분포를 보여줍니다.</p>
@@ -2385,6 +2426,7 @@ function _growthRenderMemberAreaCore(){
   }
 
   const list = growthFilteredMembers();
+  const memberSearch = document.getElementById('growth-member-search-wrap'); if (memberSearch) memberSearch.style.display = '';
   const filterBar = groupFilterHtml();
 
   if (growthState.viewMode === 'summary'){
@@ -2803,6 +2845,27 @@ function resetSeasonRoster(){
   db.ref().update(u)
     .then(() => showToast('명단을 초기화했어요'))
     .catch(e => showToast('초기화 실패: ' + describeStorageError(e)));
+}
+
+async function resetSeasonSurveyData(){
+  if (blockIfReadOnly()) return;
+  const sid = seasonState.view;
+  const choices = prompt('초기화할 데이터를 선택하세요.\n1: 덱 조사 데이터\n2: 개척덱 성장·점령 데이터\n3: 두 데이터 모두\n\n번호를 입력하세요.', '3');
+  if (choices === null) return;
+  const selected = choices.trim() === '1' ? ['tracker'] : choices.trim() === '2' ? ['growth'] : choices.trim() === '3' ? ['tracker','growth'] : null;
+  if (!selected) return showToast('1, 2, 3 중에서 선택해 주세요');
+  if (!requirePin('선택한 조사 데이터를 초기화하려면 비밀번호를 입력하세요.')) return;
+  const names = selected.map(k => k === 'tracker' ? '덱 조사' : '개척덱 성장·점령').join(' 및 ');
+  if (!confirm('현재 시즌의 ' + names + ' 기록을 모두 삭제할까요?\n등록된 맹원 명단과 시즌 정보는 보존됩니다. 삭제한 기록은 되돌릴 수 없어요.')) return;
+  const updates = {}; selected.forEach(k => { updates[seasonPath(sid, k)] = null; });
+  try{
+    await flushNow();
+    await db.ref().update(updates);
+    await attachSeason(sid);
+    renderTopbar();
+    navigateTo(currentPage);
+    showToast('선택한 조사 데이터를 초기화했어요');
+  }catch(e){ showToast('초기화 실패: ' + describeStorageError(e)); }
 }
 
 // ---------- 시즌 ----------

@@ -251,6 +251,11 @@ function hourKeyNow(){
   const d = new Date();
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours());
 }
+function growthInputsOpen(){
+  const knownStart = { '시즌6': new Date('2026-12-05T11:00:00+09:00').getTime() };
+  const key = String(S.seasonName || '').replace(/\s/g, '');
+  return !knownStart[key] || Date.now() >= knownStart[key];
+}
 function describeError(err){
   if (!err) return '알 수 없는 오류';
   if (err.message) return err.message;
@@ -514,11 +519,11 @@ function growthGeneralHtml(g, i){
       '<div><div class="label">컬렉션</div>' + binHtml(i, 'collection', g.collection) + '</div>' +
       '<div><div class="label">이미지</div>' + binHtml(i, 'image', g.image) + '</div>' +
     '</div>' +
-    '<div class="row"><div class="label">현재 레벨</div><div class="lvl">' +
+    (growthInputsOpen() ? '<div class="row"><div class="label">현재 레벨</div><div class="lvl">' +
       '<button data-act="lvl" data-g="' + i + '" data-d="-1">−</button>' +
       '<input type="number" min="0" inputmode="numeric" value="' + g.level + '" data-field="level" data-g="' + i + '" />' +
       '<button data-act="lvl" data-g="' + i + '" data-d="1">+</button>' +
-    '</div></div></div>';
+    '</div></div>' : '') + '</div>';
 }
 
 function formHtml(){
@@ -531,9 +536,9 @@ function formHtml(){
       '<div class="deck-tabs">' + tabs + add + del + '</div>' +
       d.generals.map(trackerGeneralHtml).join('');
   }
-  return '<div class="form-section-head"><div><strong>개척덱 현황</strong><p>현재 레벨과 점령한 최대 토지를 입력해 주세요.</p></div><span class="form-section-count">시간대 기록</span></div>' +
+  return '<div class="form-section-head"><div><strong>개척덱 현황</strong><p>' + (growthInputsOpen() ? '현재 레벨과 점령한 최대 토지를 입력해 주세요.' : '시즌 시작 전에는 장수와 보유 정보만 등록해 주세요. 레벨·점령 토지 입력은 12월 5일 오전 11시부터 열립니다.') + '</p></div><span class="form-section-count">시간대 기록</span></div>' +
     S.growth.generals.map(growthGeneralHtml).join('') +
-    '<div class="territory"><div class="label">점령한 최대 토지 레벨 (3~10)</div>' + pipsHtml('terr', 0, S.growth.territory, 3, 10) + '</div>';
+    (growthInputsOpen() ? '<div class="territory"><div class="label">점령한 최대 토지 레벨 (3~10)</div>' + pipsHtml('terr', 0, S.growth.territory, 3, 10) + '</div>' : '');
 }
 
 function renderMain(){
