@@ -114,6 +114,16 @@
   .savebar-inner{ max-width: 640px; margin: 0 auto; }
   .save{ width: 100%; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; padding: 14px; border-radius: var(--radius); }
   .save:disabled{ opacity: .6; cursor: default; }
+
+  [hidden]{ display: none !important; }
+  .add-self{ margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .add-self-toggle{ background: none; color: var(--accent); font-weight: 700; font-size: 14px; text-decoration: underline; padding: 6px 0; }
+  #add-self-box{ margin-top: 10px; }
+  #new-name{ width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 13px 14px; border-radius: var(--radius); font-size: 15px; font-family: inherit; margin-bottom: 10px; }
+  #new-name:focus{ outline: none; border-color: var(--gold); }
+  .save-inline{ width: 100%; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; padding: 13px; border-radius: var(--radius); }
+  .save-inline:disabled{ opacity: .6; cursor: default; }
+  #add-self-err{ margin-top: 10px; margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -144,6 +154,9 @@ try{
 const ROLES = ['주장', '부장 1', '부장 2'];
 const MAX_DECKS = 10;
 const REMEMBER_KEY = 'guild-member-pick';
+const SELFADD_KEY = 'guild-member-selfadd';
+const MAX_NAME = 20;          // 닉네임 최대 글자 수
+const SELF_ADD_LIMIT = 3;     // 한 기기에서 한 시즌에 직접 추가할 수 있는 횟수(실수·장난 방지)
 
 const S = {
   sid: null, seasonName: '', roster: [],
@@ -218,6 +231,21 @@ function parseSnapshot(json){
 }
 function totalGrade(g){ return g.promotion + (g.collection ? 1 : 0) + (g.image ? 1 : 0); }
 
+function rosterFrom(rs){
+  return Object.keys(rs || {}).map(id => {
+    const r = rs[id];
+    return { id, nickname: (typeof r === 'string') ? r : ((r && r.nickname) || '') };
+  }).filter(r => r.nickname).sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko'));
+}
+function normName(s){ return String(s).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function nameKey(s){ return normName(s).replace(/\s/g, '').toLowerCase(); }
+function selfAddCount(){
+  try{ const o = JSON.parse(localStorage.getItem(SELFADD_KEY) || '{}'); return o.sid === S.sid ? (o.n || 0) : 0; }catch(e){ return 0; }
+}
+function bumpSelfAdd(){
+  try{ localStorage.setItem(SELFADD_KEY, JSON.stringify({ sid: S.sid, n: selfAddCount() + 1 })); }catch(e){}
+}
+
 // ---------- 시작 ----------
 function fatal(html){ $('#app').innerHTML = '<div class="fatal">' + html + '</div>'; }
 
@@ -230,10 +258,7 @@ async function init(){
     const meta = (await db.ref('meta/seasons/' + cur).once('value')).val() || {};
     S.seasonName = meta.name || '현재 시즌';
     const rs = (await db.ref('seasons/' + cur + '/roster').once('value')).val() || {};
-    S.roster = Object.keys(rs).map(id => {
-      const r = rs[id];
-      return { id, nickname: (typeof r === 'string') ? r : ((r && r.nickname) || '') };
-    }).filter(r => r.nickname).sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko'));
+    S.roster = rosterFrom(rs);
 
     let remembered = null;
     try{ remembered = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null'); }catch(e){}
@@ -259,14 +284,23 @@ function renderPicker(){
   $('#app').innerHTML = headerHtml() +
     '<div class="picker-label">내 닉네임을 골라주세요</div>' +
     '<input type="text" id="nick-search" placeholder="닉네임 검색" autocomplete="off" />' +
-    '<div id="nick-list"></div>';
+    '<div id="nick-list"></div>' +
+    '<div class="add-self">' +
+      '<button class="add-self-toggle" id="add-self-toggle">내 이름이 없어요 → 직접 추가</button>' +
+      '<div id="add-self-box" hidden>' +
+        '<p class="hint">게임에서 쓰는 닉네임을 그대로 입력해 주세요. 철자나 띄어쓰기가 다르면 관리자가 찾기 어려워요.</p>' +
+        '<input type="text" id="new-name" maxlength="' + MAX_NAME + '" placeholder="내 닉네임" autocomplete="off" />' +
+        '<button class="save-inline" id="add-self-btn">추가하고 입장</button>' +
+        '<div class="notice err" id="add-self-err" hidden></div>' +
+      '</div>' +
+    '</div>';
   const input = $('#nick-search');
   const draw = () => {
     const q = input.value.trim().toLowerCase();
     const list = S.roster.filter(r => !q || r.nickname.toLowerCase().includes(q)).slice(0, 120);
     $('#nick-list').innerHTML = list.length
       ? list.map(r => '<button data-id="' + esc(r.id) + '">' + esc(r.nickname) + '</button>').join('')
-      : '<div class="picker-empty">' + (S.roster.length ? '검색 결과가 없어요.' : '아직 등록된 맹원이 없어요.') + '<br>명단에 내 이름이 없다면 관리자에게 알려주세요.</div>';
+      : '<div class="picker-empty">' + (S.roster.length ? '검색 결과가 없어요.' : '아직 등록된 맹원이 없어요.') + '<br>명단에 내 이름이 없다면 아래 <b>직접 추가</b>를 눌러주세요.</div>';
   };
   input.addEventListener('input', draw);
   $('#nick-list').addEventListener('click', e => {
@@ -274,6 +308,59 @@ function renderPicker(){
     if (b) pickMember(b.dataset.id);
   });
   draw();
+
+  $('#add-self-toggle').addEventListener('click', () => {
+    const box = $('#add-self-box');
+    box.hidden = !box.hidden;
+    if (!box.hidden){
+      const nn = $('#new-name');
+      if (!nn.value) nn.value = normName(input.value).slice(0, MAX_NAME);
+      nn.focus();
+    }
+  });
+  $('#add-self-btn').addEventListener('click', addSelf);
+  $('#new-name').addEventListener('keydown', e => { if (e.key === 'Enter') addSelf(); });
+}
+
+// 명단에 내 이름이 없을 때 스스로 추가해요. (이미 있는 이름이면 새로 만들지 않고 그 이름으로 들어가요)
+async function addSelf(){
+  if (S.busy) return;
+  const errEl = $('#add-self-err');
+  const showErr = msg => { errEl.hidden = false; errEl.textContent = msg; };
+  errEl.hidden = true;
+  const name = normName($('#new-name').value);
+  if (!name) return showErr('닉네임을 입력해 주세요.');
+  if (name.length > MAX_NAME) return showErr('닉네임은 ' + MAX_NAME + '자까지 입력할 수 있어요.');
+  if (selfAddCount() >= SELF_ADD_LIMIT) return showErr('이 기기에서는 더 추가할 수 없어요. 관리자에게 알려주세요.');
+  if (!confirm('"' + name + '" 이름으로 명단에 새로 추가할까요?\n이미 명단에 있는 내 이름이 아닌지 한 번 더 확인해 주세요.')) return;
+  S.busy = true;
+  const btn = $('#add-self-btn'); if (btn) btn.disabled = true;
+  try{
+    if (!(await stillCurrentSeason())) return;
+    const rs = (await withTimeout(db.ref('seasons/' + S.sid + '/roster').once('value'), 12000)).val() || {};
+    S.roster = rosterFrom(rs);                       // 그 사이 관리자가 추가했을 수도 있어서 최신으로 다시 확인
+    const dup = S.roster.find(r => nameKey(r.nickname) === nameKey(name));
+    if (dup){
+      S.busy = false;
+      await pickMember(dup.id);
+      setNotice('ok', '이미 명단에 있는 이름이라, 그 이름으로 들어왔어요.');
+      return;
+    }
+    const id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    await withTimeout(db.ref('seasons/' + S.sid + '/roster/' + id).set({ nickname: name, order: Date.now() * 1000, self: true }), 15000);
+    bumpSelfAdd();
+    S.roster.push({ id, nickname: name });
+    S.busy = false;
+    await pickMember(id);
+    setNotice('ok', '명단에 추가했어요. 이제 정보를 입력해 주세요.');
+  }catch(e){
+    console.error(e);
+    const el = $('#add-self-err');
+    if (el){ el.hidden = false; el.textContent = '추가하지 못했어요: ' + describeError(e); }
+  }finally{
+    S.busy = false;
+    const b2 = $('#add-self-btn'); if (b2) b2.disabled = false;
+  }
 }
 
 async function pickMember(id){
@@ -432,7 +519,7 @@ function setNotice(kind, text){
   }
   el.className = 'notice ' + kind;
   el.textContent = text;
-  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 // 그 사이 새 시즌이 시작됐으면 지난 시즌에 저장하지 않도록 막아요.
