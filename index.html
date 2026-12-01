@@ -791,8 +791,11 @@ header{
 
   /* ---------- past season: read-only ---------- */
   body.readonly .edit-only{ display:none !important; }
-  body.readonly #member-area :is(.pip, .bin-toggle, .tactic-btn, .rank-toggle, .level-btn, .icon-btn, .deck-tab.add, .deck-remove){ pointer-events:none; cursor: default; }
+  body.readonly #member-area :is(.pip, .bin-toggle, .tactic-btn, .rank-toggle, .level-btn, .icon-btn, .deck-tab.add, .deck-remove, .self-badge){ pointer-events:none; cursor: default; }
   body.readonly #member-area :is(.name-input, .level-input){ cursor: default; }
+
+  .self-badge{ font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; }
+  .self-badge:hover{ border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1106,6 +1109,7 @@ function cardHtml(member){
     <div class="card">
       <div class="card-head">
         <span class="nickname">${escapeAttr(member.nickname)}</span>
+        ${selfBadgeHtml(member)}
         <button class="icon-btn" onclick="confirmRemove('${member.id}')" title="맹원 삭제">✕</button>
       </div>
       ${deckTabsHtml(member, activeIndex)}
@@ -1125,7 +1129,7 @@ function summaryBoxHtml(member, deck, deckIndex){
   `).join('');
   return `
     <div class="summary-box">
-      <div class="summary-head">${escapeAttr(member.nickname)} · 덱 ${deckIndex + 1}</div>
+      <div class="summary-head">${escapeAttr(member.nickname)} · 덱 ${deckIndex + 1}${selfBadgeHtml(member)}</div>
       ${lines}
     </div>
   `;
@@ -1525,6 +1529,7 @@ function memberCardHtml(member){
     <div class="card ${stale ? 'card-stale' : ''}">
       <div class="card-head">
         <span class="nickname">${escapeAttr(member.nickname)}</span>
+        ${selfBadgeHtml(member)}
         ${realSnap ? `<span class="tier-badge tier-${tier}">${TIER_LABEL[tier]}</span>` : `<span class="tier-badge tier-unreg">미등록</span>`}
         ${stale ? `<span class="stale-badge" title="12시간 넘게 갱신 없음">⏰ 지연</span>` : ''}
         <button class="icon-btn" onclick="growthConfirmRemove('${member.id}')" title="맹원 삭제">✕</button>
@@ -1547,6 +1552,7 @@ function growthSummaryBoxHtml(member){
       <div class="summary-box">
         <div class="summary-head">
           <span>${escapeAttr(member.nickname)}</span>
+          ${selfBadgeHtml(member)}
           <span class="tier-badge tier-unreg">미등록</span>
         </div>
         <div class="summary-line-empty">아직 조사되지 않았습니다</div>
@@ -1566,6 +1572,7 @@ function growthSummaryBoxHtml(member){
     <div class="summary-box ${stale ? 'card-stale' : ''}">
       <div class="summary-head">
         <span>${escapeAttr(member.nickname)}</span>
+        ${selfBadgeHtml(member)}
         <span class="tier-badge tier-${tier}">${TIER_LABEL[tier]}</span>
         ${stale ? `<span class="stale-badge" title="12시간 넘게 갱신 없음">⏰</span>` : ''}
       </div>
@@ -2002,6 +2009,7 @@ const DB = { roster: {}, trackerJson: {}, growthJson: {} };   // 보고 있는 �
 let trackerCache = {};      // mid -> 서버와 마지막으로 맞춘 JSON
 let growthCache = {};       // mid -> { hourKey -> 서버와 마지막으로 맞춘 JSON }
 let seasonListeners = [];
+let lastRosterIds = new Set();
 let adminAuthed = false;
 
 function seasonPath(sid, sub){ return 'seasons/' + sid + (sub ? '/' + sub : ''); }
@@ -2125,7 +2133,7 @@ function attachSeason(sid){
     listen('roster',  v => { DB.roster = v; });
     listen('tracker', v => { DB.trackerJson = v; });
     listen('growth',  v => { DB.growthJson = v; });
-  }).then(() => { rebuildAllMembers(); });
+  }).then(() => { rebuildAllMembers(); lastRosterIds = new Set(Object.keys(DB.roster)); });
 }
 
 // ---------- 서버 데이터 → 화면용 맹원 목록 ----------
@@ -2133,7 +2141,8 @@ function rosterSorted(){
   return Object.entries(DB.roster).map(([id, r]) => {
     const nickname = (typeof r === 'string') ? r : ((r && r.nickname) || '');
     const order = (r && typeof r === 'object' && typeof r.order === 'number') ? r.order : 0;
-    return { id, nickname, order };
+    const self = !!(r && typeof r === 'object' && r.self);
+    return { id, nickname, order, self };
   }).sort((a, b) => (a.order - b.order) || a.nickname.localeCompare(b.nickname, 'ko'));
 }
 
@@ -2170,6 +2179,7 @@ function rebuildTrackerMembers(){
       m = { id: r.id, nickname: r.nickname, decks: decks || [emptyDeck()] };
       trackerCache[r.id] = serializeTracker(m);
     }
+    m.self = r.self;
     next.push(m);
   });
   state.members = next;
@@ -2215,6 +2225,7 @@ function rebuildGrowthMembers(){
       }
     });
     m.history = Array.from(byKey.values()).sort((a, b) => a.hourKey < b.hourKey ? -1 : (a.hourKey > b.hourKey ? 1 : 0));
+    m.self = r.self;
     next.push(m);
   });
   growthState.members = next;
@@ -2238,8 +2249,14 @@ function renderCurrentPageSafe(){
   else if (currentPage === 'growth'){ growthRenderMemberArea(); }
 }
 function onRemoteChange(){
+  const newcomers = Object.keys(DB.roster).filter(id => !lastRosterIds.has(id) && DB.roster[id] && DB.roster[id].self);
+  lastRosterIds = new Set(Object.keys(DB.roster));
   rebuildAllMembers();
   renderCurrentPageSafe();
+  if (newcomers.length){
+    const names = newcomers.map(id => DB.roster[id].nickname).join(', ');
+    showToast(names + ' 님이 직접 추가됐어요');
+  }
 }
 document.addEventListener('focusout', () => {
   if (!pendingRemoteRender) return;
@@ -2320,6 +2337,16 @@ function rosterAddFromText(text){
     .catch(e => showToast('등록 실패: ' + describeStorageError(e)));
 }
 
+function selfBadgeHtml(member){
+  if (!member || !member.self) return '';
+  return '<button class="self-badge" onclick="dismissSelfAdded(\'' + member.id + '\')" title="맹원이 직접 추가한 이름이에요. 이름이 맞는지 확인했으면 눌러서 표시를 지워요">직접 추가</button>';
+}
+function dismissSelfAdded(id){
+  if (blockIfReadOnly()) return;
+  db.ref(seasonPath(seasonState.view, 'roster/' + id + '/self')).remove()
+    .catch(e => showToast('실패: ' + describeStorageError(e)));
+}
+
 function confirmRemoveMember(id){
   if (blockIfReadOnly()) return;
   const r = DB.roster[id];
@@ -2376,7 +2403,11 @@ async function createNewSeason(){
     const u = {};
     u['meta/seasons/' + sid] = { name, createdAt: Date.now() };
     u['meta/currentSeason'] = sid;
-    Object.keys(roster).forEach(id => { u[seasonPath(sid, 'roster/' + id)] = roster[id]; });
+    Object.keys(roster).forEach(id => {
+      const r = roster[id];
+      if (r && typeof r === 'object'){ const copy = Object.assign({}, r); delete copy.self; u[seasonPath(sid, 'roster/' + id)] = copy; }
+      else u[seasonPath(sid, 'roster/' + id)] = r;
+    });
     await withTimeout(db.ref().update(u), 15000);
     await loadSeasonMeta();
     await switchSeason(sid);
