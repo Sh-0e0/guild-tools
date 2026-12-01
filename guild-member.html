@@ -86,6 +86,8 @@
   .g-name{ flex:1; min-width: 0; background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 15px; font-weight: 600; padding: 6px 2px; font-family: inherit; }
   .g-name:focus{ outline: none; border-color: var(--gold); }
   .g-name::placeholder{ color: var(--text-faint); font-weight: 400; }
+  .general-name-check{ margin:-5px 0 10px; color:#9C5A17; font-size:11.5px; line-height:1.45; }
+  .name-suggestion{ background:none; color:var(--accent); font:inherit; font-weight:700; text-decoration:underline; padding:0 3px; }
   .rank{ flex-shrink:0; font-size: 12px; font-weight: 700; border-radius: 20px; padding: 5px 11px; border: 1px solid var(--border); }
   .rank.elite{ background: var(--gold-soft); color: var(--gold); border-color: transparent; }
   .rank.regular{ background: var(--surface-2); color: var(--text-muted); }
@@ -128,6 +130,7 @@
 </head>
 <body>
 <div class="wrap" id="app"><div class="loading">불러오는 중...</div></div>
+<datalist id="general-name-list"></datalist>
 
 <script>
 // ============================================================
@@ -157,6 +160,63 @@ const REMEMBER_KEY = 'guild-member-pick';
 const SELFADD_KEY = 'guild-member-selfadd';
 const MAX_NAME = 20;          // 닉네임 최대 글자 수
 const SELF_ADD_LIMIT = 3;     // 한 기기에서 한 시즌에 직접 추가할 수 있는 횟수(실수·장난 방지)
+
+// 사용자가 제공한 장수 확률표에서 확률값을 제외하고 이름만 보관해요.
+const GENERAL_NAME_CATALOG = [
+  '손권','조조','제갈량','유비','장비','여포','관우','장각','태사자','SP순욱','SP 법정','SP 제갈량','SP 주준','관은병','SP 주유','SP초선','SP 황충','육손','SP황보숭','SP손견','SP 원소','SP보연사','주태','조운','장포','전위','만총','SP관우','SP마초','왕원희','SP동탁','위연','SP곽가','SP조진','강유','SP악진','SP전위','SP 유엽','SP 여몽','40주년 여포','SP조조',
+  '순욱','장소','조식','조비','채문희','원소','등애','축융 부인','동탁','하후돈','주유','화타','대교','소교','이유','마초','여령기','마등','서서','여몽','왕평','화웅','황개','고순','정보','진도','전풍','종회','정욱','허저','좌자','황충','손견','곽가','악진','SP노식','방덕','SP방덕','조순','장양','하후연','왕쌍','안량','SP 장량','원술','SP 장보','올돌골','국의','SP황월영','채옹','타사대왕','저수','감녕','관흥','육항','공손찬','동백','진군','우길','법정','우금','서황','조인','추씨','엄안','손책','마대','이적','초선','순유','SP허저','장춘화','사마휘','제갈각','견희','맹획','황월영','고람','장합','문추','마균','허유','마충','왕이','하씨',
+  // 기존 티어덱 기준에 사용된 별도 표기
+  '40Y여포','CO대교','CO소교','CO성채'
+];
+
+function normalizeGeneralNameValue(name){
+  const key = String(name || '').toLocaleLowerCase().replace(/\s+/g, '');
+  return key === '40y여포' ? '40주년여포' : key;
+}
+function generalNameDistance(a, b){
+  const aa = Array.from(a), bb = Array.from(b);
+  const d = Array.from({length: aa.length + 1}, (_, i) => Array.from({length: bb.length + 1}, (_, j) => i === 0 ? j : (j === 0 ? i : 0)));
+  for (let i = 1; i <= aa.length; i++) for (let j = 1; j <= bb.length; j++){
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (aa[i-1] === bb[j-1] ? 0 : 1));
+    if (i > 1 && j > 1 && aa[i-1] === bb[j-2] && aa[i-2] === bb[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+  }
+  return d[aa.length][bb.length];
+}
+function generalNameSuggestions(name){
+  const key = normalizeGeneralNameValue(name);
+  if (!key || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === key)) return [];
+  const maxDistance = key.length <= 4 ? 1 : 2;
+  const seen = new Set();
+  return GENERAL_NAME_CATALOG.map(item => ({ name:item, key:normalizeGeneralNameValue(item) }))
+    .filter(item => item.key && !seen.has(item.key) && seen.add(item.key))
+    .map(item => ({ name:item.name, distance:generalNameDistance(key, item.key) }))
+    .filter(item => item.distance <= maxDistance)
+    .sort((a,b) => a.distance - b.distance || a.name.localeCompare(b.name, 'ko'))
+    .slice(0, 3).map(item => item.name);
+}
+function populateGeneralNameList(){
+  const list = $('#general-name-list');
+  if (list) list.innerHTML = Array.from(new Set(GENERAL_NAME_CATALOG)).map(name => '<option value="' + esc(name) + '"></option>').join('');
+}
+function renderGeneralNameCheck(input){
+  const row = input.closest('.general');
+  const box = row && row.querySelector('.general-name-check');
+  if (!box) return;
+  box.replaceChildren();
+  const name = input.value.trim();
+  if (!name || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === normalizeGeneralNameValue(name))) return;
+  box.appendChild(document.createTextNode('기준 목록에서 찾을 수 없는 이름이에요. 오타라면 추천 이름을 선택하고, 목록에 없는 장수라면 그대로 입력할 수 있어요. '));
+  generalNameSuggestions(name).forEach(suggestion => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'name-suggestion'; button.textContent = suggestion;
+    button.addEventListener('click', () => {
+      input.value = suggestion;
+      input.dispatchEvent(new Event('input', { bubbles:true }));
+      renderGeneralNameCheck(input);
+    });
+    box.appendChild(button);
+  });
+}
 
 const S = {
   sid: null, seasonName: '', roster: [],
@@ -407,8 +467,9 @@ function binHtml(g, field, on){
 function trackerGeneralHtml(g, i){
   return '<div class="general">' +
     '<div class="g-top"><span class="role ' + (i ? 'vice' : '') + '">' + ROLES[i] + '</span>' +
-      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" />' +
+      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" list="general-name-list" />' +
       '<span class="total">⭐' + totalGrade(g) + '</span></div>' +
+    '<div class="general-name-check" aria-live="polite"></div>' +
     '<div class="row"><div class="label">진급 (0~5)</div>' + pipsHtml('pro', i, g.promotion, 0, 5) + '</div>' +
     '<div class="row two">' +
       '<div><div class="label">컬렉션</div>' + binHtml(i, 'collection', g.collection) + '</div>' +
@@ -424,8 +485,9 @@ function growthGeneralHtml(g, i){
   const reg = g.rank === 'regular';
   return '<div class="general">' +
     '<div class="g-top"><span class="role ' + (i ? 'vice' : '') + '">' + ROLES[i] + '</span>' +
-      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" />' +
+      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" list="general-name-list" />' +
       '<button class="rank ' + (reg ? 'regular' : 'elite') + '" data-act="rank" data-g="' + i + '">' + (reg ? '양장' : '명장') + '</button></div>' +
+    '<div class="general-name-check" aria-live="polite"></div>' +
     '<div class="row" style="display:flex;align-items:center"><div class="label" style="margin:0">진급 (0~5)</div><span class="total">⭐' + totalGrade(g) + '</span></div>' +
     '<div class="row" style="margin-top:6px">' + pipsHtml('pro', i, g.promotion, 0, 5) + '</div>' +
     '<div class="row two">' +
@@ -465,10 +527,16 @@ function renderMain(){
     '<div id="form-area">' + formHtml() + '</div>' +
     '<div class="savebar"><div class="savebar-inner"><button class="save" id="save-btn" data-act="save">' +
       (S.tab === 'tracker' ? '덱 정보 저장' : '개척덱 정보 저장') + '</button></div></div>';
+  renderGeneralNameChecks($('#form-area'));
 }
 
 function renderFormOnly(){
   $('#form-area').innerHTML = formHtml();
+  renderGeneralNameChecks($('#form-area'));
+}
+
+function renderGeneralNameChecks(root){
+  if (root) root.querySelectorAll('.g-name').forEach(renderGeneralNameCheck);
 }
 
 // 글자 입력은 상태에만 저장하고 화면을 다시 그리지 않아요 (한글 조합이 끊기지 않게).
@@ -480,6 +548,10 @@ document.addEventListener('input', e => {
   if (!g) return;
   if (t.dataset.field === 'name') g.name = t.value;
   if (t.dataset.field === 'level') g.level = Math.max(0, parseInt(t.value, 10) || 0);
+});
+
+document.addEventListener('change', e => {
+  if (e.target && e.target.matches('.g-name')) renderGeneralNameCheck(e.target);
 });
 
 document.addEventListener('click', e => {
@@ -595,6 +667,7 @@ async function saveGrowth(){
   }
 }
 
+populateGeneralNameList();
 init();
 </script>
 </body>
