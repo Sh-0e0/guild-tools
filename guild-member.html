@@ -576,7 +576,7 @@ document.addEventListener('input', e => {
   if (!g) return;
   if (t.dataset.field === 'name') g.name = t.value;
   if (t.dataset.field === 'level') g.level = Math.max(0, parseInt(t.value, 10) || 0);
-  if (t.matches('.g-name') && !e.isComposing) renderGeneralNameCheck(t);
+  if (t.matches('.g-name')) renderGeneralNameCheck(t);
 });
 
 document.addEventListener('change', e => {
