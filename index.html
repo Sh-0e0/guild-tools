@@ -903,9 +903,9 @@ let state = {
   search: '',
   loaded: false,
   viewMode: 'detail',   // 'detail' | 'summary'
-  analysisMode: false,
+  analysisMode: true,
   analysisQuery: '',
-  analysisType: 'general',
+  analysisType: 'tier',
   tierDeckQuery: '',
   activeDeck: {}         // memberId -> currently viewed deck index
 };
@@ -1264,13 +1264,13 @@ function renderShell(){
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
       <button class="btn" id="view-toggle-btn" onclick="toggleViewMode()">간소화 보기</button>
-      <button class="btn" id="analysis-toggle-btn" onclick="toggleDeckAnalysis()">장수별 구성 조회</button>
+      <button class="btn" id="analysis-toggle-btn" onclick="toggleDeckAnalysis()">덱 입력·명단</button>
       <button class="btn btn-primary edit-only" onclick="openAddModal(addMembersBulk)">+ 여러 명 등록</button>
       <button class="btn btn-danger edit-only" onclick="resetMembers()">명단 초기화</button>
     </div>
 
-    <div id="member-area"></div>
-    <section class="analysis-panel" id="analysis-panel" hidden>
+    <div id="member-area" hidden></div>
+    <section class="analysis-panel" id="analysis-panel">
       <div class="analysis-mode-tabs" role="tablist" aria-label="덱 조회 방식">
         <button class="analysis-tab active" id="analysis-tab-general" type="button" onclick="setAnalysisType('general')">장수별 구성</button>
         <button class="analysis-tab" id="analysis-tab-tier" type="button" onclick="setAnalysisType('tier')">주요 티어덱</button>
@@ -1321,6 +1321,7 @@ function renderShell(){
   });
 
   renderMemberArea();
+  syncDeckAnalysisMode();
 }
 
 // Rebuilds only the content area (detail cards or the simplified summary
@@ -1364,19 +1365,23 @@ function renderMemberArea(){
 
 function toggleDeckAnalysis(){
   state.analysisMode = !state.analysisMode;
+  syncDeckAnalysisMode();
+}
+
+function syncDeckAnalysisMode(){
   const analysis = document.getElementById('analysis-panel');
   const members = document.getElementById('member-area');
   const button = document.getElementById('analysis-toggle-btn');
   if (!analysis || !members || !button) return;
   analysis.hidden = !state.analysisMode;
   members.hidden = state.analysisMode;
-  button.textContent = state.analysisMode ? '목록으로 보기' : '장수별 구성 조회';
+  button.textContent = state.analysisMode ? '덱 입력·명단' : '티어덱 현황';
   if (state.analysisMode){
-    setAnalysisType(state.analysisType);
+    setAnalysisType(state.analysisType, false);
   }
 }
 
-function setAnalysisType(type){
+function setAnalysisType(type, focusInput = true){
   state.analysisType = type === 'tier' ? 'tier' : 'general';
   const isTier = state.analysisType === 'tier';
   document.getElementById('analysis-general-section').hidden = isTier;
@@ -1384,7 +1389,7 @@ function setAnalysisType(type){
   document.getElementById('analysis-tab-general').classList.toggle('active', !isTier);
   document.getElementById('analysis-tab-tier').classList.toggle('active', isTier);
   const input = document.getElementById(isTier ? 'analysis-tier-input' : 'analysis-general-input');
-  if (input) input.focus();
+  if (input && focusInput) input.focus();
   if (isTier) renderTierDeckAnalysis();
   else renderDeckAnalysis();
 }
@@ -2759,7 +2764,7 @@ async function bootAdmin(){
     attachMetaListener();
     await attachSeason(seasonState.view);
     renderTopbar();
-    navigateTo('home');
+    navigateTo('tracker');
   }catch(e){
     console.error('[관리자 화면 시작 실패]', e);
     document.getElementById('app').innerHTML =
