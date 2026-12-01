@@ -1004,7 +1004,16 @@ function generalNameSuggestions(name){
 }
 function populateGeneralNameList(){
   const list = document.getElementById('general-name-list');
-  if (list) list.innerHTML = Array.from(new Set(GENERAL_NAME_CATALOG)).map(name => '<option value="' + escapeAttr(name) + '"></option>').join('');
+  if (list) list.replaceChildren();
+}
+function setFilteredGeneralNameList(name){
+  const list = document.getElementById('general-name-list'); if (!list) return;
+  const key = normalizeGeneralNameValue(name || '');
+  const unique = Array.from(new Set(GENERAL_NAME_CATALOG));
+  let options = key ? unique.filter(item => normalizeGeneralNameValue(item) !== key && normalizeGeneralNameValue(item).includes(key))
+    .sort((a,b) => Number(!normalizeGeneralNameValue(a).startsWith(key)) - Number(!normalizeGeneralNameValue(b).startsWith(key)) || a.localeCompare(b, 'ko')).slice(0,5) : [];
+  if (key && !options.length) options = generalNameSuggestions(name).slice(0,5);
+  list.replaceChildren(...options.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
 }
 function renderGeneralNameCheck(input){
   const row = input.closest('.general-row');
@@ -1013,6 +1022,7 @@ function renderGeneralNameCheck(input){
   box.replaceChildren();
   const name = input.value.trim();
   const key = normalizeGeneralNameValue(name);
+  setFilteredGeneralNameList(name);
   if (!key || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === key)) return;
   const matches = Array.from(new Set(GENERAL_NAME_CATALOG)).filter(item => normalizeGeneralNameValue(item).includes(key)).slice(0, 5);
   const suggestions = matches.length ? matches : generalNameSuggestions(name);
@@ -1255,7 +1265,7 @@ function generalRowHtml(member, deckIndex, gIndex){
         <span class="role-tag ${isMain ? '' : 'vice'}">${role}</span>
         <input class="name-input" type="text" placeholder="장수 이름"
           value="${escapeAttr(g.name)}"
-          data-member-id="${member.id}" data-deck-index="${deckIndex}" data-g-index="${gIndex}" autocomplete="off" />
+          data-member-id="${member.id}" data-deck-index="${deckIndex}" data-g-index="${gIndex}" list="general-name-list" autocomplete="off" />
         <span class="total-badge">합계 ${totalLevel(g)}</span>
       </div>
       <div class="general-name-check" aria-live="polite"></div>
@@ -1928,7 +1938,7 @@ function generalEditRowHtml(member, snap, gIndex){
       <div class="general-top">
         <span class="role-tag ${gIndex===0?'':'vice'}">${role}</span>
         <input class="name-input" type="text" placeholder="장수 이름" value="${escapeAttr(g.name)}"
-          data-member-id="${member.id}" data-g-index="${gIndex}" autocomplete="off" />
+          data-member-id="${member.id}" data-g-index="${gIndex}" list="general-name-list" autocomplete="off" />
         <button class="rank-toggle ${isRegular?'regular':'elite'}" onclick="toggleGeneralRank('${member.id}', ${gIndex})" title="클릭해서 명장/양장 전환">${isRegular?'양장':'명장'}</button>
         <span class="total-badge">⭐${totalGrade(g)}</span>
       </div>

@@ -214,7 +214,16 @@ function generalNameSuggestions(name){
 }
 function populateGeneralNameList(){
   const list = $('#general-name-list');
-  if (list) list.innerHTML = Array.from(new Set(GENERAL_NAME_CATALOG)).map(name => '<option value="' + esc(name) + '"></option>').join('');
+  if (list) list.replaceChildren();
+}
+function setFilteredGeneralNameList(name){
+  const list = $('#general-name-list'); if (!list) return;
+  const key = normalizeGeneralNameValue(name || '');
+  const unique = Array.from(new Set(GENERAL_NAME_CATALOG));
+  let options = key ? unique.filter(item => normalizeGeneralNameValue(item) !== key && normalizeGeneralNameValue(item).includes(key))
+    .sort((a,b) => Number(!normalizeGeneralNameValue(a).startsWith(key)) - Number(!normalizeGeneralNameValue(b).startsWith(key)) || a.localeCompare(b, 'ko')).slice(0,5) : [];
+  if (key && !options.length) options = generalNameSuggestions(name).slice(0,5);
+  list.replaceChildren(...options.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
 }
 function renderGeneralNameCheck(input){
   const row = input.closest('.general');
@@ -223,6 +232,7 @@ function renderGeneralNameCheck(input){
   box.replaceChildren();
   const name = input.value.trim();
   const key = normalizeGeneralNameValue(name);
+  setFilteredGeneralNameList(name);
   if (!key || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === key)) return;
   const matches = Array.from(new Set(GENERAL_NAME_CATALOG)).filter(item => normalizeGeneralNameValue(item).includes(key)).slice(0, 5);
   const suggestions = matches.length ? matches : generalNameSuggestions(name);
@@ -495,7 +505,7 @@ function binHtml(g, field, on){
 function trackerGeneralHtml(g, i){
   return '<div class="general">' +
     '<div class="g-top"><span class="role ' + (i ? 'vice' : '') + '">' + ROLES[i] + '</span>' +
-      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" autocomplete="off" />' +
+      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" list="general-name-list" autocomplete="off" />' +
       '<span class="total">⭐' + totalGrade(g) + '</span></div>' +
     '<div class="general-name-check" aria-live="polite"></div>' +
     '<div class="row"><div class="label">진급 (0~5)</div>' + pipsHtml('pro', i, g.promotion, 0, 5) + '</div>' +
@@ -513,7 +523,7 @@ function growthGeneralHtml(g, i){
   const reg = g.rank === 'regular';
   return '<div class="general">' +
     '<div class="g-top"><span class="role ' + (i ? 'vice' : '') + '">' + ROLES[i] + '</span>' +
-      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" autocomplete="off" />' +
+      '<input class="g-name" type="text" placeholder="장수 이름" value="' + esc(g.name) + '" data-field="name" data-g="' + i + '" list="general-name-list" autocomplete="off" />' +
       '<button class="rank ' + (reg ? 'regular' : 'elite') + '" data-act="rank" data-g="' + i + '">' + (reg ? '양장' : '명장') + '</button></div>' +
     '<div class="general-name-check" aria-live="polite"></div>' +
     '<div class="row" style="display:flex;align-items:center"><div class="label" style="margin:0">진급 (0~5)</div><span class="total">⭐' + totalGrade(g) + '</span></div>' +
