@@ -875,12 +875,21 @@ const GENERAL_NAME_CATALOG = [
   '손권','조조','제갈량','유비','장비','여포','관우','장각','태사자','SP순욱','SP 법정','SP 제갈량','SP 주준','관은병','SP 주유','SP초선','SP 황충','육손','SP황보숭','SP손견','SP 원소','SP보연사','주태','조운','장포','전위','만총','SP관우','SP마초','왕원희','SP동탁','위연','SP곽가','SP조진','강유','SP악진','SP전위','SP 유엽','SP 여몽','40주년 여포','SP조조',
   '순욱','장소','조식','조비','채문희','원소','등애','축융 부인','동탁','하후돈','주유','화타','대교','소교','이유','마초','여령기','마등','서서','여몽','왕평','화웅','황개','고순','정보','진도','전풍','종회','정욱','허저','좌자','황충','손견','곽가','악진','SP노식','방덕','SP방덕','조순','장양','하후연','왕쌍','안량','SP 장량','원술','SP 장보','올돌골','국의','SP황월영','채옹','타사대왕','저수','감녕','관흥','육항','공손찬','동백','진군','우길','법정','우금','서황','조인','추씨','엄안','손책','마대','이적','초선','순유','SP허저','장춘화','사마휘','제갈각','견희','맹획','황월영','고람','장합','문추','마균','허유','마충','왕이','하씨',
   // 기존 티어덱 기준에 사용된 별도 표기
-  '40Y여포','CO대교','CO소교','CO성채'
+  '40Y여포','CO대교','CO소교','CO성채',
+  // 두 추가 확률표에서 처음 확인된 이름
+  '사마의','손상향','장료','장굉','장씨','마운록','진궁','가후','학소','노숙','장완','능통','목록대왕','방통'
 ];
 
+function normalizeGeneralSpacing(name){
+  return String(name || '').toLocaleLowerCase().replace(/\s+/g, '');
+}
 function normalizeGeneralNameValue(name){
-  const key = String(name || '').toLocaleLowerCase().replace(/\s+/g, '');
+  const key = normalizeGeneralSpacing(name);
   return key === '40y여포' ? '40주년여포' : key;
+}
+function generalNameMatches(name, query){
+  const rawQuery = normalizeGeneralSpacing(query);
+  return !!rawQuery && (normalizeGeneralSpacing(name).includes(rawQuery) || normalizeGeneralNameValue(name).includes(normalizeGeneralNameValue(query)));
 }
 function generalNameDistance(a, b){
   const aa = Array.from(a), bb = Array.from(b);
@@ -1466,13 +1475,13 @@ function deckTier(average){
 function renderDeckAnalysis(){
   const results = document.getElementById('analysis-results');
   if (!results) return;
-  const query = state.analysisQuery.trim().toLocaleLowerCase();
+  const query = normalizeGeneralSpacing(state.analysisQuery);
   if (!query){ results.innerHTML = '<div class="analysis-empty">장수 이름을 입력하면 덱 구성을 조회할 수 있어요.</div>'; return; }
 
   const groups = new Map();
   state.members.forEach(member => (member.decks || []).forEach((deck, deckIndex) => {
     const generals = (deck.generals || []).slice(0, 3);
-    if (!generals.some(g => String(g.name || '').trim().toLocaleLowerCase().includes(query))) return;
+    if (!generals.some(g => generalNameMatches(g.name, state.analysisQuery))) return;
     const names = generals.map(g => String(g.name || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
     const composition = names.length ? names.join(' · ') : '장수 이름 미입력';
     const key = names.map(normalizeDeckGeneral).sort().join('\u001f') || '__empty__';
@@ -1547,7 +1556,7 @@ const TIER_DECKS = [
 function renderTierDeckAnalysis(){
   const results = document.getElementById('analysis-tier-results');
   if (!results) return;
-  const query = normalizeDeckGeneral(state.tierDeckQuery);
+  const query = normalizeGeneralSpacing(state.tierDeckQuery);
   const matchedDecks = new Map();
   state.members.forEach(member => (member.decks || []).forEach((deck, deckIndex) => {
     const generals = (deck.generals || []).slice(0, 3);
@@ -1559,7 +1568,7 @@ function renderTierDeckAnalysis(){
 
   const label = { high: '고진급', mid: '중진급', low: '저진급' };
   const tierOrder = { low: 0, mid: 1, high: 2 };
-  const decks = TIER_DECKS.filter(deck => !query || normalizeDeckGeneral(deck.generals.join(' ')).includes(query));
+  const decks = TIER_DECKS.filter(deck => !query || deck.generals.some(name => generalNameMatches(name, state.tierDeckQuery)));
   if (!decks.length){ results.innerHTML = '<div class="analysis-empty">검색한 티어덱을 찾지 못했어요.</div>'; return; }
   results.innerHTML = decks.map(deck => {
     const uniqueMembers = new Map();
