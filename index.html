@@ -1012,9 +1012,12 @@ function renderGeneralNameCheck(input){
   if (!box) return;
   box.replaceChildren();
   const name = input.value.trim();
-  if (!name || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === normalizeGeneralNameValue(name))) return;
-  box.appendChild(document.createTextNode('기준 목록에서 찾을 수 없는 이름이에요. 오타라면 추천 이름을 선택하고, 목록에 없는 장수라면 그대로 입력할 수 있어요. '));
-  generalNameSuggestions(name).forEach(suggestion => {
+  const key = normalizeGeneralNameValue(name);
+  if (!key || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === key)) return;
+  const matches = Array.from(new Set(GENERAL_NAME_CATALOG)).filter(item => normalizeGeneralNameValue(item).includes(key)).slice(0, 5);
+  const suggestions = matches.length ? matches : generalNameSuggestions(name);
+  box.appendChild(document.createTextNode(matches.length ? '장수 선택: ' : '기준 목록에서 찾을 수 없는 이름이에요. 오타 추천을 선택하거나 그대로 입력할 수 있어요. '));
+  suggestions.forEach(suggestion => {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'name-suggestion'; button.textContent = suggestion;
     button.addEventListener('click', () => {
@@ -1252,7 +1255,7 @@ function generalRowHtml(member, deckIndex, gIndex){
         <span class="role-tag ${isMain ? '' : 'vice'}">${role}</span>
         <input class="name-input" type="text" placeholder="장수 이름"
           value="${escapeAttr(g.name)}"
-          data-member-id="${member.id}" data-deck-index="${deckIndex}" data-g-index="${gIndex}" list="general-name-list" />
+          data-member-id="${member.id}" data-deck-index="${deckIndex}" data-g-index="${gIndex}" autocomplete="off" />
         <span class="total-badge">합계 ${totalLevel(g)}</span>
       </div>
       <div class="general-name-check" aria-live="polite"></div>
@@ -1517,6 +1520,7 @@ function _renderMemberAreaCore(){
         parseInt(e.target.dataset.gIndex, 10),
         e.target.value
       );
+      if (!e.isComposing) renderGeneralNameCheck(e.target);
     });
     input.addEventListener('change', renderDeckAnalysis);
     input.addEventListener('change', () => renderGeneralNameCheck(input));
@@ -1924,7 +1928,7 @@ function generalEditRowHtml(member, snap, gIndex){
       <div class="general-top">
         <span class="role-tag ${gIndex===0?'':'vice'}">${role}</span>
         <input class="name-input" type="text" placeholder="장수 이름" value="${escapeAttr(g.name)}"
-          data-member-id="${member.id}" data-g-index="${gIndex}" list="general-name-list" />
+          data-member-id="${member.id}" data-g-index="${gIndex}" autocomplete="off" />
         <button class="rank-toggle ${isRegular?'regular':'elite'}" onclick="toggleGeneralRank('${member.id}', ${gIndex})" title="클릭해서 명장/양장 전환">${isRegular?'양장':'명장'}</button>
         <span class="total-badge">⭐${totalGrade(g)}</span>
       </div>
@@ -2440,6 +2444,7 @@ function _growthRenderMemberAreaCore(){
   area.querySelectorAll('.name-input').forEach(input => {
     input.addEventListener('input', e => {
       growthUpdateGeneralName(e.target.dataset.memberId, parseInt(e.target.dataset.gIndex, 10), e.target.value);
+      if (!e.isComposing) renderGeneralNameCheck(e.target);
     });
     input.addEventListener('change', () => renderGeneralNameCheck(input));
     renderGeneralNameCheck(input);
