@@ -165,10 +165,36 @@
   .analysis-tab.active{ color:var(--accent); }
   .analysis-tab.active::after{ content:""; position:absolute; height:2px; left:8px; right:8px; bottom:-1px; background:var(--accent); }
   .analysis-note{ color:var(--text-muted); font-size:12.5px; line-height:1.55; margin:0 0 12px; }
-  .tier-deck-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:10px; margin-top:14px; }
-  .tier-deck-card{ min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px 14px; }
-  .tier-deck-card h3{ font-size:14px; line-height:1.5; margin:0 0 9px; }
+  .tier-deck-layout{ display:grid; grid-template-columns:minmax(280px, .82fr) minmax(0, 1.55fr); gap:16px; align-items:start; margin-top:14px; }
+  .tier-deck-list{ display:grid; gap:8px; max-height:660px; overflow:auto; padding:1px 4px 1px 1px; }
+  .tier-deck-option{ display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; color:var(--text); transition:border-color .15s ease,background .15s ease; }
+  .tier-deck-option:hover{ border-color:var(--gold); }
+  .tier-deck-option[aria-pressed="true"]{ border-color:var(--accent); background:#9C33270A; box-shadow:inset 3px 0 var(--accent); }
+  .tier-deck-option-name{ display:block; font-size:13.5px; line-height:1.5; font-weight:700; margin-bottom:7px; }
+  .tier-deck-option-meta{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .tier-deck-option-count{ color:var(--text-muted); font-size:12px; white-space:nowrap; }
+  .tier-deck-option-breakdown{ display:flex; flex-wrap:wrap; gap:4px; }
+  .tier-deck-option-breakdown .analysis-tier{ padding:3px 7px; font-size:11px; }
+  .tier-deck-detail{ min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .tier-deck-detail-kicker{ margin:0 0 7px; color:var(--text-faint); font-size:12px; font-weight:700; }
+  .tier-deck-detail h3{ margin:0; font-size:20px; line-height:1.5; }
+  .tier-deck-detail-summary{ display:flex; align-items:baseline; gap:8px; margin:18px 0 14px; }
+  .tier-deck-detail-number{ font-size:32px; line-height:1; font-weight:800; color:var(--text); }
+  .tier-deck-detail-summary span:last-child{ color:var(--text-muted); font-size:13px; }
+  .tier-deck-progress{ display:flex; overflow:hidden; height:10px; border-radius:99px; background:var(--surface-2); }
+  .tier-deck-progress span{ min-width:0; transition:width .2s ease; }
+  .tier-deck-progress .high{ background:var(--full); }
+  .tier-deck-progress .mid{ background:var(--gold); }
+  .tier-deck-progress .low{ background:var(--stale); }
+  .tier-deck-detail-breakdown{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .tier-deck-member-title{ display:flex; justify-content:space-between; gap:10px; align-items:center; margin:24px 0 10px; padding-bottom:9px; border-bottom:1px solid var(--border-soft); }
+  .tier-deck-member-title strong{ font-size:14px; }
+  .tier-deck-member-list{ display:grid; gap:7px; }
+  .tier-deck-member{ display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--border-soft); border-radius:8px; padding:10px 12px; }
+  .tier-deck-member-name{ min-width:0; overflow-wrap:anywhere; font-size:13.5px; font-weight:700; }
+  .tier-deck-member-meta{ color:var(--text-muted); font-size:12px; white-space:nowrap; }
   .tier-deck-empty{ color:var(--text-faint); font-size:12.5px; padding:4px 0; }
+  @media (max-width:760px){ .tier-deck-layout{ grid-template-columns:1fr; } .tier-deck-list{ grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); max-height:360px; } .tier-deck-detail{ padding:16px; } }
   .analysis-results{ display:grid; gap:10px; margin-top:14px; }
   .analysis-group{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
   .analysis-group-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--border-soft); }
@@ -976,6 +1002,7 @@ let state = {
   analysisQuery: '',
   analysisType: 'tier',
   tierDeckQuery: '',
+  tierDeckSelection: 0,
   activeDeck: {}         // memberId -> currently viewed deck index
 };
 
@@ -1354,7 +1381,7 @@ function renderShell(){
         <div class="analysis-head"><div><h2>주요 티어덱 현황</h2><p>명장 조합별 등록 인원과 진급 그룹을 확인합니다.</p></div></div>
         <p class="analysis-note">덱의 장수 3명이 목록 조합과 모두 일치하면 집계합니다. 장수 순서는 달라도 같은 조합으로 봅니다.</p>
         <input class="analysis-search" id="analysis-tier-input" type="search" placeholder="덱 이름 또는 장수 검색" autocomplete="off" />
-        <div class="tier-deck-list" id="analysis-tier-results"></div>
+        <div class="tier-deck-layout" id="analysis-tier-results"></div>
       </section>
     </section>
   `;
@@ -1568,9 +1595,12 @@ function renderTierDeckAnalysis(){
 
   const label = { high: '고진급', mid: '중진급', low: '저진급' };
   const tierOrder = { low: 0, mid: 1, high: 2 };
-  const decks = TIER_DECKS.filter(deck => !query || deck.generals.some(name => generalNameMatches(name, state.tierDeckQuery)));
-  if (!decks.length){ results.innerHTML = '<div class="analysis-empty">검색한 티어덱을 찾지 못했어요.</div>'; return; }
-  results.innerHTML = decks.map(deck => {
+  const decks = TIER_DECKS.map((deck, index) => ({ ...deck, index })).filter(deck => !query || deck.generals.some(name => generalNameMatches(name, state.tierDeckQuery)));
+  if (!decks.length){ results.innerHTML = '<div class="analysis-empty" style="grid-column:1/-1">검색한 티어덱을 찾지 못했어요.</div>'; return; }
+  if (!decks.some(deck => deck.index === state.tierDeckSelection)) state.tierDeckSelection = decks[0].index;
+
+  const rowsByDeck = new Map();
+  decks.forEach(deck => {
     const uniqueMembers = new Map();
     (matchedDecks.get(deck.key) || []).forEach(row => {
       const previous = uniqueMembers.get(row.member.id);
@@ -1580,15 +1610,48 @@ function renderTierDeckAnalysis(){
         if (tierOrder[row.tier] > tierOrder[previous.tier]) previous.tier = row.tier;
       }
     });
-    const rows = Array.from(uniqueMembers.values());
+    rowsByDeck.set(deck.index, Array.from(uniqueMembers.values()));
+  });
+
+  const optionHtml = decks.map(deck => {
+    const rows = rowsByDeck.get(deck.index);
     const counts = { high: 0, mid: 0, low: 0 };
     rows.forEach(row => counts[row.tier]++);
     const badges = ['high', 'mid', 'low'].map(t => '<span class="analysis-tier ' + t + '">' + label[t] + ' ' + counts[t] + '</span>').join('');
-    const members = rows.length
-      ? rows.map(row => '<span>' + escapeAttr(row.nickname) + (row.decks.length > 1 ? ' · 덱 ' + row.decks.join(', ') : '') + ' · ' + label[row.tier] + '</span>').join('')
-      : '<span class="tier-deck-empty">아직 조사부에 등록된 인원이 없어요.</span>';
-    return '<article class="tier-deck-card"><h3>' + escapeAttr(deck.generals.join(' · ')) + '</h3><div class="analysis-breakdown"><span class="analysis-count">' + rows.length + '명</span>' + badges + '</div><div class="analysis-members">' + members + '</div></article>';
+    return '<button type="button" class="tier-deck-option" data-tier-deck-index="' + deck.index + '" aria-pressed="' + (deck.index === state.tierDeckSelection) + '">' +
+      '<span class="tier-deck-option-name">' + escapeAttr(deck.generals.join(' · ')) + '</span>' +
+      '<span class="tier-deck-option-meta"><span class="tier-deck-option-count">' + rows.length + '명</span><span class="tier-deck-option-breakdown">' + badges + '</span></span>' +
+      '</button>';
   }).join('');
+
+  const selectedDeck = decks.find(deck => deck.index === state.tierDeckSelection);
+  const selectedRows = rowsByDeck.get(selectedDeck.index);
+  const counts = { high: 0, mid: 0, low: 0 };
+  selectedRows.forEach(row => counts[row.tier]++);
+  const total = selectedRows.length;
+  const width = tier => total ? (counts[tier] / total * 100).toFixed(2) : '0';
+  const breakdown = ['high', 'mid', 'low'].map(t => '<span class="analysis-tier ' + t + '">' + label[t] + ' ' + counts[t] + '</span>').join('');
+  const members = selectedRows
+    .sort((a, b) => tierOrder[b.tier] - tierOrder[a.tier] || a.nickname.localeCompare(b.nickname, 'ko'))
+    .map(row => '<div class="tier-deck-member"><span class="tier-deck-member-name">' + escapeAttr(row.nickname) + '</span><span class="tier-deck-member-meta">' + (row.decks.length > 1 ? '덱 ' + row.decks.join(', ') + ' · ' : '') + label[row.tier] + '</span></div>')
+    .join('');
+  const memberContent = members || '<div class="analysis-empty">아직 이 조합을 등록한 맹원이 없어요.</div>';
+  results.innerHTML = '<div class="tier-deck-list" aria-label="티어덱 조합 목록">' + optionHtml + '</div>' +
+    '<section class="tier-deck-detail" aria-live="polite"><p class="tier-deck-detail-kicker">선택한 티어덱</p>' +
+    '<h3>' + escapeAttr(selectedDeck.generals.join(' · ')) + '</h3>' +
+    '<div class="tier-deck-detail-summary"><span class="tier-deck-detail-number">' + total + '</span><span>명 보유</span></div>' +
+    '<div class="tier-deck-progress" role="img" aria-label="고진급 ' + counts.high + '명, 중진급 ' + counts.mid + '명, 저진급 ' + counts.low + '명">' +
+    '<span class="high" style="width:' + width('high') + '%"></span><span class="mid" style="width:' + width('mid') + '%"></span><span class="low" style="width:' + width('low') + '%"></span></div>' +
+    '<div class="tier-deck-detail-breakdown">' + breakdown + '</div>' +
+    '<div class="tier-deck-member-title"><strong>보유 맹원</strong><span class="analysis-count">' + total + '명</span></div>' +
+    '<div class="tier-deck-member-list">' + memberContent + '</div></section>';
+
+  results.querySelectorAll('[data-tier-deck-index]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.tierDeckSelection = Number(button.dataset.tierDeckIndex);
+      renderTierDeckAnalysis();
+    });
+  });
 }
 
 function bootstrapLoadingState(){
