@@ -657,6 +657,49 @@ header{
   }
   .view-tab.active{ background: var(--gold-soft); color: var(--gold); }
 
+  /* ---------- clearer admin workspaces ---------- */
+  .tracker-toolbar{ display:grid; gap:10px; margin-bottom:18px; }
+  .tracker-toolbar-main,.tracker-toolbar-actions{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+  .tracker-toolbar-main{ justify-content:space-between; }
+  .tracker-mode-actions{ display:flex; gap:7px; flex-wrap:wrap; }
+  .tracker-toolbar-actions .search-box{ min-width:220px; }
+  .tracker-toolbar-actions .quick-add-box{ flex:none; }
+  .tracker-danger{ margin-left:auto; }
+  .growth-header{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:16px; padding-bottom:19px; border-bottom:1px solid var(--border); }
+  .growth-header .title-block p{ line-height:1.5; }
+  .growth-stat-grid{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:0 0 16px; }
+  .growth-stat-card{ min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+  .growth-stat-card .label{ display:block; color:var(--text-muted); font-size:11.5px; margin-bottom:8px; }
+  .growth-stat-card .num{ font-size:25px; line-height:1; font-weight:800; }
+  .growth-stat-card .num.high{ color:var(--gold); }
+  .growth-stat-card .num.mid{ color:var(--full); }
+  .growth-stat-card .num.low{ color:var(--accent); }
+  .growth-stat-card .num.unreg{ color:var(--text-faint); }
+  .growth-stat-card .num.stale{ color:var(--stale); }
+  .growth-actions{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px; }
+  .growth-actions .search-box{ flex:1 1 220px; }
+  .growth-actions .quick-add-box{ flex:none; }
+  .growth-view-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:16px; }
+  .growth-view-label{ font-size:12px; font-weight:700; color:var(--text-muted); }
+  .growth-view-row .view-tabs{ flex-wrap:wrap; }
+  .tracker-members-area{ margin-top:3px; }
+  .tracker-grid{ grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr)); gap:18px; }
+  .tracker-grid .card{ padding:18px 20px 17px; }
+  .tracker-grid .general-row{ padding:13px 0 12px; }
+  .tracker-grid .general-top{ margin-bottom:11px; }
+  .tracker-grid .name-input{ min-height:32px; font-size:15px; }
+  .tracker-grid .total-badge{ font-size:12px; padding:5px 10px; }
+  .tracker-grid .metric-grid{ gap:9px; margin-bottom:10px; }
+  .tracker-grid .metric{ padding:9px; }
+  .tracker-grid .metric .m-label{ font-size:11.5px; margin-bottom:7px; }
+  .tracker-grid .pip{ width:24px; height:24px; border-radius:6px; font-size:11px; }
+  .tracker-grid .tactic-toggle{ gap:7px; }
+  .tracker-grid .tactic-btn{ min-height:34px; font-size:12px; }
+  .growth-members-area{ margin-top:2px; }
+  @media(max-width:980px){ .growth-stat-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media(max-width:700px){ .tracker-toolbar-main{ align-items:stretch; } .tracker-mode-actions{ flex:1 1 100%; } .tracker-mode-actions .btn{ flex:1; } .tracker-danger{ margin-left:0; } .growth-header{ align-items:flex-start; flex-direction:column; } .growth-actions{ align-items:stretch; } .growth-actions .search-box{ flex-basis:100%; } .growth-view-row{ align-items:flex-start; flex-direction:column; } .growth-view-row .view-tabs{ width:100%; overflow:auto; } .growth-view-row .view-tab{ flex:1 0 auto; } }
+  @media(max-width:460px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .growth-stat-card{ padding:11px; } .growth-stat-card .num{ font-size:23px; } .tracker-toolbar-actions .search-box{ flex-basis:100%; } .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:12px; } .tracker-grid .card{ padding:15px; } }
+
   .group-filter{ display:flex; gap:6px; margin: 14px 0 20px; flex-wrap:wrap; }
   .filter-pill{
     background: var(--surface-2);
@@ -688,6 +731,8 @@ header{
 
   /* ---------- detail cards ---------- */
   .grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .tracker-grid{ grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr)); gap:18px; }
+  @media(max-width:460px){ .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:12px; } }
   .card{ background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 17px 14px; }
   .card-head{ display:flex; align-items:center; gap:8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); }
   .card-head .nickname{ font-weight:700; font-size: 16.5px; color: var(--text); }
@@ -1351,19 +1396,23 @@ function renderShell(){
       </div>
     </header>
 
-    <div class="toolbar">
-      <button class="btn" onclick="navigateTo('home')">← 메인으로</button>
-      <div class="search-box">
-        <input type="text" id="search-input" placeholder="닉네임으로 검색" />
+    <div class="tracker-toolbar">
+      <div class="tracker-toolbar-main">
+        <button class="btn" onclick="navigateTo('home')">← 메인으로</button>
+        <div class="tracker-mode-actions">
+          <button class="btn" id="view-toggle-btn" onclick="toggleViewMode()">간소화 보기</button>
+          <button class="btn btn-primary" id="analysis-toggle-btn" onclick="toggleDeckAnalysis()">덱 입력·명단</button>
+        </div>
+        <button class="btn btn-danger edit-only tracker-danger" onclick="resetMembers()">명단 초기화</button>
       </div>
-      <div class="quick-add-box edit-only">
-        <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
-        <button class="btn" id="quick-add-btn">추가</button>
+      <div class="tracker-toolbar-actions">
+        <div class="search-box"><input type="text" id="search-input" placeholder="닉네임으로 검색" /></div>
+        <div class="quick-add-box edit-only">
+          <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
+          <button class="btn" id="quick-add-btn">추가</button>
+        </div>
+        <button class="btn btn-primary edit-only" onclick="openAddModal(addMembersBulk)">+ 여러 명 등록</button>
       </div>
-      <button class="btn" id="view-toggle-btn" onclick="toggleViewMode()">간소화 보기</button>
-      <button class="btn" id="analysis-toggle-btn" onclick="toggleDeckAnalysis()">덱 입력·명단</button>
-      <button class="btn btn-primary edit-only" onclick="openAddModal(addMembersBulk)">+ 여러 명 등록</button>
-      <button class="btn btn-danger edit-only" onclick="resetMembers()">명단 초기화</button>
     </div>
 
     <div id="member-area" hidden></div>
@@ -1435,7 +1484,7 @@ function _renderMemberAreaCore(){
     return;
   }
 
-  area.innerHTML = list.length === 0 ? emptyDetailHtml() : `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+  area.innerHTML = list.length === 0 ? emptyDetailHtml() : `<div class="grid tracker-grid">${list.map(cardHtml).join('')}</div>`;
 
   // Name inputs are wired up here via addEventListener instead of an inline
   // oninput attribute, and only update state (see updateGeneralName) —
@@ -2193,39 +2242,43 @@ function setViewMode(mode){
 function growthRenderShell(){
   const app = document.getElementById('app');
   app.innerHTML = `
-    <header>
+    <header class="growth-header">
       <div class="title-block">
         <h1>개척덱 성장 현황 게시판</h1>
         <p>시간대별 스냅샷으로 개척덱 성장을 기록하고, 그룹별 추이를 확인합니다.</p>
       </div>
-      <div class="stat-row">
-        <div class="stat"><div class="num" id="stat-count">0</div><div class="label">전체 인원</div></div>
-        <div class="stat"><div class="num high" id="stat-high">0</div><div class="label">고진급</div></div>
-        <div class="stat"><div class="num mid" id="stat-mid">0</div><div class="label">중진급</div></div>
-        <div class="stat"><div class="num low" id="stat-low">0</div><div class="label">저진급</div></div>
-        <div class="stat"><div class="num unreg" id="stat-unregistered">0</div><div class="label">미등록</div></div>
-        <div class="stat"><div class="num stale" id="stat-stale">0</div><div class="label">업데이트 지연</div></div>
-      </div>
+      <button class="btn" onclick="navigateTo('home')">← 메인</button>
     </header>
 
-    <div class="toolbar">
-      <button class="btn" onclick="navigateTo('home')">← 메인으로</button>
+    <section class="growth-stat-grid" aria-label="맹원 현황">
+      <div class="growth-stat-card"><span class="label">전체 인원</span><span class="num" id="stat-count">0</span></div>
+      <div class="growth-stat-card"><span class="label">고진급</span><span class="num high" id="stat-high">0</span></div>
+      <div class="growth-stat-card"><span class="label">중진급</span><span class="num mid" id="stat-mid">0</span></div>
+      <div class="growth-stat-card"><span class="label">저진급</span><span class="num low" id="stat-low">0</span></div>
+      <div class="growth-stat-card"><span class="label">미등록</span><span class="num unreg" id="stat-unregistered">0</span></div>
+      <div class="growth-stat-card"><span class="label">업데이트 지연</span><span class="num stale" id="stat-stale">0</span></div>
+    </section>
+
+    <div class="growth-actions">
       <div class="search-box"><input type="text" id="search-input" placeholder="닉네임으로 검색" /></div>
       <div class="quick-add-box edit-only">
         <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
-      <div class="view-tabs">
+      <button class="btn btn-primary edit-only" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
+      <button class="btn btn-danger edit-only" onclick="growthResetMembers()">명단 초기화</button>
+    </div>
+    <div class="growth-view-row">
+      <span class="growth-view-label">화면 선택</span>
+      <div class="view-tabs" role="tablist" aria-label="개척덱 화면">
         <button class="view-tab active" data-mode="detail" onclick="setViewMode('detail')">상세 입력</button>
         <button class="view-tab" data-mode="summary" onclick="setViewMode('summary')">간소화 보기</button>
         <button class="view-tab" data-mode="graph" onclick="setViewMode('graph')">성장 그래프</button>
         <button class="view-tab" data-mode="territory" onclick="setViewMode('territory')">토지 분포</button>
       </div>
-      <button class="btn btn-primary edit-only" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
-      <button class="btn btn-danger edit-only" onclick="growthResetMembers()">명단 초기화</button>
     </div>
 
-    <div id="member-area"></div>
+    <div id="member-area" class="growth-members-area"></div>
   `;
 
   document.getElementById('search-input').value = growthState.search;

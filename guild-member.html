@@ -35,8 +35,10 @@
   button{ font-family: inherit; cursor: pointer; border: none; }
   .wrap{ max-width: 640px; margin: 0 auto; padding: 28px 18px 120px; }
 
-  header.top{ margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-  header.top h1{ font-weight: 800; font-size: 24px; letter-spacing: -0.5px; margin: 0 0 8px; }
+  header.top{ margin-bottom: 22px; padding:16px 0 18px; border-bottom:1px solid var(--border); }
+  .top-line{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .top-eyebrow{ color:var(--text-faint); font-size:11px; font-weight:700; margin-bottom:4px; }
+  header.top h1{ font-weight:800; font-size:25px; letter-spacing:-0.5px; margin:0; }
   .season-badge{ display:inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: var(--full-soft); color: var(--full); }
   header.top p{ margin: 10px 0 0; font-size: 13.5px; color: var(--text-muted); line-height: 1.55; }
 
@@ -44,56 +46,64 @@
   .fatal b{ color: var(--text); }
 
   /* ---------- picker ---------- */
-  .picker-label{ font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .picker-intro{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:0 0 10px; }
+  .picker-label{ font-weight:700; font-size:16px; margin:0 0 4px; }
+  .picker-help{ color:var(--text-muted); font-size:12.5px; line-height:1.5; margin:0; }
+  .picker-count{ flex:none; padding:5px 9px; border-radius:20px; background:var(--surface-2); color:var(--text-muted); font-size:11.5px; font-weight:700; }
   #nick-search{
     width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
     padding: 13px 14px; border-radius: var(--radius); font-size: 15px; font-family: inherit;
   }
   #nick-search:focus{ outline: none; border-color: var(--gold); }
-  #nick-list{ margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; padding-bottom: 4px; }
+  #nick-list{ margin-top:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; max-height:44vh; overflow-y:auto; padding:1px 2px 5px 1px; }
   #nick-list button{
     background: var(--surface); border: 1px solid var(--border); color: var(--text);
-    padding: 12px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; text-align: left;
+    min-height:46px; padding:11px 12px; border-radius:9px; font-size:14px; font-weight:600; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  #nick-list button:hover{ border-color: var(--gold); }
+  #nick-list button:hover, #nick-list button:focus-visible{ border-color:var(--gold); outline:2px solid var(--gold-soft); outline-offset:1px; }
   .picker-empty{ grid-column: 1 / -1; color: var(--text-muted); font-size: 13px; padding: 14px 4px; }
 
   /* ---------- who bar / tabs ---------- */
-  .who{ display:flex; align-items:center; gap: 10px; margin-bottom: 16px; }
-  .who .nick{ font-weight: 800; font-size: 20px; }
-  .who .change{ margin-left: auto; background: none; color: var(--text-faint); font-size: 12.5px; text-decoration: underline; padding: 4px; }
-  .tabs{ display:flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 3px; margin-bottom: 16px; }
-  .tab{ flex:1; background: transparent; color: var(--text-muted); padding: 11px 8px; border-radius: 7px; font-size: 14px; font-weight: 700; }
-  .tab.active{ background: var(--gold-soft); color: var(--gold); }
+  .who{ display:flex; align-items:center; gap:12px; margin-bottom:16px; padding:14px 15px; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+  .who-copy{ display:grid; gap:3px; }
+  .who .nick{ font-weight:800; font-size:19px; }
+  .who .change{ margin-left:auto; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; color:var(--text-muted); font-size:12px; font-weight:700; padding:9px 11px; text-decoration:none; }
+  .tabs{ display:flex; gap:4px; background:#EEEAE2; border:1px solid var(--border); border-radius:11px; padding:4px; margin-bottom:16px; }
+  .tab{ flex:1; min-height:43px; background:transparent; color:var(--text-muted); padding:10px 8px; border-radius:8px; font-size:14px; font-weight:700; }
+  .tab.active{ background:var(--surface); color:var(--accent); box-shadow:0 1px 3px #221F1B18; }
 
   .notice{ border-radius: 8px; padding: 11px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
   .notice.ok{ background: var(--full-soft); color: var(--full); }
   .notice.err{ background: var(--accent-soft); color: var(--accent); }
-  .hint{ font-size: 12.5px; color: var(--text-muted); line-height: 1.55; margin: 0 0 14px; }
+  .hint{ font-size:12.5px; color:var(--text-muted); line-height:1.55; margin:0 0 12px; }
+  .form-section-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:4px 0 10px; }
+  .form-section-head strong{ display:block; font-size:16px; margin-bottom:3px; }
+  .form-section-head p{ margin:0; color:var(--text-muted); font-size:12px; line-height:1.45; }
+  .form-section-count{ flex:none; padding:5px 9px; border-radius:20px; background:var(--surface-2); color:var(--text-muted); font-size:11.5px; font-weight:700; }
 
   /* ---------- deck tabs ---------- */
-  .deck-tabs{ display:flex; align-items:center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-  .deck-tab{ background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 20px; }
+  .deck-tabs{ display:flex; align-items:center; gap:6px; flex-wrap:nowrap; overflow-x:auto; margin-bottom:14px; padding:2px 1px 5px; }
+  .deck-tab{ flex:none; min-width:48px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-muted); font-size:13px; font-weight:700; padding:8px 14px; border-radius:20px; }
   .deck-tab.active{ background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
   .deck-tab.add{ background: transparent; border: 1px dashed var(--text-faint); color: var(--text-faint); width: 34px; padding: 7px 0; }
-  .deck-del{ margin-left: auto; background: none; color: var(--text-faint); font-size: 12.5px; padding: 6px; text-decoration: underline; }
+  .deck-del{ margin-left:auto; flex:none; background:none; color:var(--text-faint); font-size:12px; padding:7px 4px; text-decoration:underline; white-space:nowrap; }
 
   /* ---------- general card ---------- */
-  .general{ background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 14px 12px; margin-bottom: 12px; }
-  .g-top{ display:flex; align-items:center; gap: 8px; margin-bottom: 12px; }
+  .general{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 15px 13px; margin-bottom:10px; box-shadow:0 1px 2px #221F1B08; }
+  .g-top{ display:flex; align-items:center; gap:9px; margin-bottom:10px; }
   .role{ flex-shrink:0; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 20px; background: var(--gold-soft); color: var(--gold); white-space: nowrap; }
   .role.vice{ background: var(--surface-2); color: var(--text-muted); }
   .g-name{ flex:1; min-width: 0; background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 15px; font-weight: 600; padding: 6px 2px; font-family: inherit; }
   .g-name:focus{ outline: none; border-color: var(--gold); }
   .g-name::placeholder{ color: var(--text-faint); font-weight: 400; }
-  .general-name-check{ margin:-5px 0 10px; color:#9C5A17; font-size:11.5px; line-height:1.45; }
+  .general-name-check{ margin:-3px 0 9px; color:#9C5A17; font-size:12px; line-height:1.45; }
   .name-suggestion{ background:none; color:var(--accent); font:inherit; font-weight:700; text-decoration:underline; padding:0 3px; }
   .rank{ flex-shrink:0; font-size: 12px; font-weight: 700; border-radius: 20px; padding: 5px 11px; border: 1px solid var(--border); }
   .rank.elite{ background: var(--gold-soft); color: var(--gold); border-color: transparent; }
   .rank.regular{ background: var(--surface-2); color: var(--text-muted); }
 
   .row{ margin-top: 12px; }
-  .label{ font-size: 11.5px; color: var(--text-faint); font-weight: 600; margin-bottom: 6px; }
+  .label{ font-size:12px; color:var(--text-muted); font-weight:700; margin-bottom:6px; }
   .pips{ display:flex; gap: 6px; flex-wrap: wrap; }
   .pip{ width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 14px; font-weight: 600; padding: 0; }
   .pip.active{ background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 700; }
@@ -126,6 +136,9 @@
   .save-inline{ width: 100%; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; padding: 13px; border-radius: var(--radius); }
   .save-inline:disabled{ opacity: .6; cursor: default; }
   #add-self-err{ margin-top: 10px; margin-bottom: 0; }
+  .add-self{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 15px; margin-top:18px; }
+  .add-self-toggle{ width:100%; text-align:left; }
+  @media (max-width:420px){ .wrap{ padding-left:14px; padding-right:14px; } .two{ gap:8px; } .who .nick{ font-size:17px; } .who .change{ padding:8px 9px; } #nick-list{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
 </head>
 <body>
@@ -341,15 +354,17 @@ async function init(){
 }
 
 function headerHtml(){
-  return '<header class="top"><h1>맹원 정보 입력</h1>' +
-    '<span class="season-badge">' + esc(S.seasonName) + '</span>' +
-    '<p>닉네임을 고르고 내 덱 정보를 입력해 주세요. 저장하면 관리자 화면에 바로 반영돼요. 나중에 다시 들어와서 고쳐도 돼요.</p></header>';
+  const isEditing = !!S.me;
+  return '<header class="top"><div class="top-line"><div><div class="top-eyebrow">' + (isEditing ? '맹원 입력 · 내 정보' : '맹원 입력 · 계정 선택') + '</div>' +
+    '<h1>' + (isEditing ? '내 덱 정보' : '계정 선택') + '</h1></div>' +
+    '<span class="season-badge">' + esc(S.seasonName) + '</span></div>' +
+    '<p>' + (isEditing ? '덱 정보를 입력하고 저장하면 지휘부 화면에 바로 반영돼요.' : '게임 계정을 선택해 정보를 입력하세요. 계정이 목록에 없다면 직접 추가할 수 있어요.') + '</p></header>';
 }
 
 // ---------- 닉네임 고르기 ----------
 function renderPicker(){
   $('#app').innerHTML = headerHtml() +
-    '<div class="picker-label">내 게임 계정(닉네임)을 골라주세요</div>' +
+    '<div class="picker-intro"><div><div class="picker-label">내 게임 계정 선택</div><p class="picker-help">닉네임을 검색하거나 아래 목록에서 선택해 주세요.</p></div><span class="picker-count">' + S.roster.length + '명</span></div>' +
     '<input type="text" id="nick-search" placeholder="닉네임 검색" autocomplete="off" />' +
     '<div id="nick-list"></div>' +
     '<div class="add-self">' +
@@ -512,11 +527,11 @@ function formHtml(){
     const tabs = S.decks.map((_, i) => '<button class="deck-tab ' + (i === S.activeDeck ? 'active' : '') + '" data-act="deck" data-i="' + i + '">덱 ' + (i + 1) + '</button>').join('');
     const add = S.decks.length < MAX_DECKS ? '<button class="deck-tab add" data-act="deck-add" title="덱 추가">+</button>' : '';
     const del = S.decks.length > 1 ? '<button class="deck-del" data-act="deck-del">이 덱 삭제</button>' : '';
-    return '<p class="hint">주 덱(맹 조사용)의 주장·부장 정보를 입력해 주세요. 덱이 여러 개면 + 로 추가할 수 있어요 (최대 ' + MAX_DECKS + '개).</p>' +
+    return '<div class="form-section-head"><div><strong>주 덱 정보</strong><p>주장과 부장 장수, 보유 정보를 입력해 주세요.</p></div><span class="form-section-count">3장수</span></div>' +
       '<div class="deck-tabs">' + tabs + add + del + '</div>' +
       d.generals.map(trackerGeneralHtml).join('');
   }
-  return '<p class="hint">개척덱의 현재 상태를 입력해 주세요. 저장할 때마다 시간대별 기록이 쌓여서 성장 추이를 볼 수 있어요.</p>' +
+  return '<div class="form-section-head"><div><strong>개척덱 현황</strong><p>현재 레벨과 점령한 최대 토지를 입력해 주세요.</p></div><span class="form-section-count">시간대 기록</span></div>' +
     S.growth.generals.map(growthGeneralHtml).join('') +
     '<div class="territory"><div class="label">점령한 최대 토지 레벨 (3~10)</div>' + pipsHtml('terr', 0, S.growth.territory, 3, 10) + '</div>';
 }
@@ -524,7 +539,7 @@ function formHtml(){
 function renderMain(){
   const note = S.notice ? '<div class="notice ' + S.notice.kind + '">' + esc(S.notice.text) + '</div>' : '';
   $('#app').innerHTML = headerHtml() +
-    '<div class="who"><span class="nick">' + esc(S.me.nickname) + '</span><button class="change" data-act="change">← 계정 선택으로</button></div>' +
+    '<div class="who"><div class="who-copy"><span class="top-eyebrow">현재 입력 계정</span><span class="nick">' + esc(S.me.nickname) + '</span></div><button class="change" data-act="change">← 계정 변경</button></div>' +
     '<div class="tabs">' +
       '<button class="tab ' + (S.tab === 'tracker' ? 'active' : '') + '" data-act="tab" data-v="tracker">덱 조사</button>' +
       '<button class="tab ' + (S.tab === 'growth' ? 'active' : '') + '" data-act="tab" data-v="growth">개척덱</button>' +
