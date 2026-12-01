@@ -147,9 +147,9 @@
 
 <script>
 // ============================================================
-// 맹원이 직접 자기 정보를 입력하는 페이지예요.
-// 관리자 화면 코드는 이 파일에 들어있지 않고, 맹원은 자기 정보(선택한 닉네임 것)만 불러와요.
-// 저장하면 관리자 화면에 바로 반영돼요.
+// 맹원이 직접 자기 정보를 입력하는 페이지입니다.
+// 관리자 화면 코드는 이 파일에 들어있지 않고, 맹원은 자기 정보(선택한 닉네임 것)만 불러옵니다.
+// 저장 시 관리자 화면에 바로 반영됩니다.
 // ============================================================
 const firebaseConfig = {
   apiKey: "AIzaSyA40C6JupoVTYCKcB70Kl4eSI3DC9qMdiQ",
@@ -174,7 +174,7 @@ const SELFADD_KEY = 'guild-member-selfadd';
 const MAX_NAME = 20;          // 닉네임 최대 글자 수
 const SELF_ADD_LIMIT = 3;     // 한 기기에서 한 시즌에 직접 추가할 수 있는 횟수(실수·장난 방지)
 
-// 사용자가 제공한 장수 확률표에서 확률값을 제외하고 이름만 보관해요.
+// 사용자가 제공한 장수 확률표에서 확률값을 제외하고 이름만 보관합니다.
 const GENERAL_NAME_CATALOG = [
   '손권','조조','제갈량','유비','장비','여포','관우','장각','태사자','SP순욱','SP 법정','SP 제갈량','SP 주준','관은병','SP 주유','SP초선','SP 황충','육손','SP황보숭','SP손견','SP 원소','SP보연사','주태','조운','장포','전위','만총','SP관우','SP마초','왕원희','SP동탁','위연','SP곽가','SP조진','강유','SP악진','SP전위','SP 유엽','SP 여몽','40주년 여포','SP조조',
   '순욱','장소','조식','조비','채문희','원소','등애','축융 부인','동탁','하후돈','주유','화타','대교','소교','이유','마초','여령기','마등','서서','여몽','왕평','화웅','황개','고순','정보','진도','전풍','종회','정욱','허저','좌자','황충','손견','곽가','악진','SP노식','방덕','SP방덕','조순','장양','하후연','왕쌍','안량','SP 장량','원술','SP 장보','올돌골','국의','SP황월영','채옹','타사대왕','저수','감녕','관흥','육항','공손찬','동백','진군','우길','법정','우금','서황','조인','추씨','엄안','손책','마대','이적','초선','순유','SP허저','장춘화','사마휘','제갈각','견희','맹획','황월영','고람','장합','문추','마균','허유','마충','왕이','하씨',
@@ -223,7 +223,7 @@ function renderGeneralNameCheck(input){
   box.replaceChildren();
   const name = input.value.trim();
   if (!name || GENERAL_NAME_CATALOG.some(item => normalizeGeneralNameValue(item) === normalizeGeneralNameValue(name))) return;
-  box.appendChild(document.createTextNode('기준 목록에서 찾을 수 없는 이름이에요. 오타라면 추천 이름을 선택하고, 목록에 없는 장수라면 그대로 입력할 수 있어요. '));
+  box.appendChild(document.createTextNode('기준 목록에서 찾을 수 없는 이름입니다. 오타라면 추천 이름을 선택하고, 목록에 없는 장수라면 그대로 입력할 수 있습니다. '));
   generalNameSuggestions(name).forEach(suggestion => {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'name-suggestion'; button.textContent = suggestion;
@@ -358,7 +358,7 @@ function headerHtml(){
   return '<header class="top"><div class="top-line"><div><div class="top-eyebrow">' + (isEditing ? '맹원 입력 · 내 정보' : '맹원 입력 · 계정 선택') + '</div>' +
     '<h1>' + (isEditing ? '내 덱 정보' : '계정 선택') + '</h1></div>' +
     '<span class="season-badge">' + esc(S.seasonName) + '</span></div>' +
-    '<p>' + (isEditing ? '덱 정보를 입력하고 저장하면 지휘부 화면에 바로 반영돼요.' : '게임 계정을 선택해 정보를 입력하세요. 계정이 목록에 없다면 직접 추가할 수 있어요.') + '</p></header>';
+    '<p>' + (isEditing ? '덱 정보를 입력하고 저장하면 지휘부 화면에 바로 반영됩니다.' : '게임 계정을 선택해 정보를 입력하세요. 계정이 목록에 없다면 직접 추가할 수 있습니다.') + '</p></header>';
 }
 
 // ---------- 닉네임 고르기 ----------
@@ -368,9 +368,9 @@ function renderPicker(){
     '<input type="text" id="nick-search" placeholder="닉네임 검색" autocomplete="off" />' +
     '<div id="nick-list"></div>' +
     '<div class="add-self">' +
-      '<button class="add-self-toggle" id="add-self-toggle">내 계정이 명단에 없어요 → 직접 추가</button>' +
+      '<button class="add-self-toggle" id="add-self-toggle">내 계정이 명단에 없습니다 → 직접 추가</button>' +
       '<div id="add-self-box" hidden>' +
-        '<p class="hint">게임에서 쓰는 계정명(닉네임)을 입력해 주세요. 추가하면 지휘부 명단에도 바로 등록돼요.</p>' +
+        '<p class="hint">게임에서 쓰는 계정명(닉네임)을 입력해 주세오. 추가하면 지휘부 명단에도 즉시 등록됩니다.</p>' +
         '<input type="text" id="new-name" maxlength="' + MAX_NAME + '" placeholder="게임 계정명(닉네임)" autocomplete="off" />' +
         '<button class="save-inline" id="add-self-btn">계정 추가하고 입장</button>' +
         '<div class="notice err" id="add-self-err" hidden></div>' +
