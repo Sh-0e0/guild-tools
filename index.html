@@ -667,38 +667,49 @@ header{
   .tracker-danger{ margin-left:auto; }
   .growth-header{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:16px; padding-bottom:19px; border-bottom:1px solid var(--border); }
   .growth-header .title-block p{ line-height:1.5; }
-  .growth-stat-grid{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:0 0 16px; }
+  .growth-stat-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0 0 16px; }
   .growth-stat-card{ min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
   .growth-stat-card .label{ display:block; color:var(--text-muted); font-size:11.5px; margin-bottom:8px; }
   .growth-stat-card .num{ font-size:25px; line-height:1; font-weight:800; }
+  .growth-stat-value{ display:flex; align-items:baseline; gap:6px; color:var(--text-muted); font-size:12px; }
   .growth-stat-card .num.high{ color:var(--gold); }
   .growth-stat-card .num.mid{ color:var(--full); }
   .growth-stat-card .num.low{ color:var(--accent); }
   .growth-stat-card .num.unreg{ color:var(--text-faint); }
   .growth-stat-card .num.stale{ color:var(--stale); }
+  .growth-tier-counts{ display:flex; align-items:center; gap:18px; }
+  .growth-tier-count{ display:flex; align-items:baseline; gap:6px; }
+  .growth-tier-count .num{ font-size:23px; }
+  .growth-tier-count .label{ display:inline; margin:0; font-size:11px; }
   .growth-actions{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px; }
   .growth-actions .search-box{ flex:1 1 220px; }
   .growth-actions .quick-add-box{ flex:none; }
-  .growth-view-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:16px; }
+  .growth-view-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
   .growth-view-label{ font-size:12px; font-weight:700; color:var(--text-muted); }
   .growth-view-row .view-tabs{ flex-wrap:wrap; }
+  .growth-chart-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:15px; }
+  .growth-chart-head h2{ margin:0 0 5px; font-size:19px; }
+  .growth-chart-head p{ margin:0; color:var(--text-muted); font-size:12.5px; line-height:1.5; }
   .tracker-members-area{ margin-top:3px; }
-  .tracker-grid{ grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr)); gap:18px; }
+  .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:14px; }
   .tracker-grid .card{ padding:18px 20px 17px; }
-  .tracker-grid .general-row{ padding:13px 0 12px; }
-  .tracker-grid .general-top{ margin-bottom:11px; }
+  .tracker-column-head{ display:grid; grid-template-columns:minmax(210px,.85fr) minmax(0,1.9fr) minmax(190px,.8fr); gap:12px; align-items:center; margin:0 0 4px; padding:9px 12px; border-radius:7px; background:var(--surface-2); color:var(--text-muted); font-size:11px; font-weight:700; }
+  .tracker-grid .general-row{ display:grid; grid-template-columns:minmax(210px,.85fr) minmax(0,1.9fr) minmax(190px,.8fr); gap:12px; align-items:center; padding:15px 0 14px; }
+  .tracker-grid .general-top{ grid-column:1; grid-row:1; margin:0; }
+  .tracker-grid .general-name-check{ grid-column:1/-1; grid-row:2; margin:0; }
   .tracker-grid .name-input{ min-height:32px; font-size:15px; }
   .tracker-grid .total-badge{ font-size:12px; padding:5px 10px; }
-  .tracker-grid .metric-grid{ gap:9px; margin-bottom:10px; }
+  .tracker-grid .metric-grid{ grid-column:2; grid-row:1; grid-template-columns:1.2fr .9fr .9fr; gap:9px; margin:0; }
   .tracker-grid .metric{ padding:9px; }
   .tracker-grid .metric .m-label{ font-size:11.5px; margin-bottom:7px; }
   .tracker-grid .pip{ width:24px; height:24px; border-radius:6px; font-size:11px; }
-  .tracker-grid .tactic-toggle{ gap:7px; }
+  .tracker-grid .tactic-toggle{ grid-column:3; grid-row:1; align-self:stretch; gap:7px; }
   .tracker-grid .tactic-btn{ min-height:34px; font-size:12px; }
   .growth-members-area{ margin-top:2px; }
-  @media(max-width:980px){ .growth-stat-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
-  @media(max-width:700px){ .tracker-toolbar-main{ align-items:stretch; } .tracker-mode-actions{ flex:1 1 100%; } .tracker-mode-actions .btn{ flex:1; } .tracker-danger{ margin-left:0; } .growth-header{ align-items:flex-start; flex-direction:column; } .growth-actions{ align-items:stretch; } .growth-actions .search-box{ flex-basis:100%; } .growth-view-row{ align-items:flex-start; flex-direction:column; } .growth-view-row .view-tabs{ width:100%; overflow:auto; } .growth-view-row .view-tab{ flex:1 0 auto; } }
-  @media(max-width:460px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .growth-stat-card{ padding:11px; } .growth-stat-card .num{ font-size:23px; } .tracker-toolbar-actions .search-box{ flex-basis:100%; } .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:12px; } .tracker-grid .card{ padding:15px; } }
+  @media(max-width:980px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .general-row{ grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr); } .tracker-grid .metric-grid{ grid-column:2; grid-row:1; } .tracker-grid .tactic-toggle{ grid-column:2; grid-row:2; } .tracker-grid .general-name-check{ grid-row:3; } .tracker-column-head{ grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr); } .tracker-column-head span:last-child{ display:none; } }
+  @media(max-width:700px){ .tracker-toolbar-main{ align-items:stretch; } .tracker-mode-actions{ flex:1 1 100%; } .tracker-mode-actions .btn{ flex:1; } .tracker-danger{ margin-left:0; } .growth-header{ align-items:flex-start; flex-direction:column; } .growth-actions{ align-items:stretch; } .growth-actions .search-box{ flex-basis:100%; } .growth-view-row{ align-items:flex-start; flex-direction:column; } .growth-view-row .view-tabs{ width:100%; overflow:auto; } .growth-view-row .view-tab{ flex:1 0 auto; } .growth-chart-head{ flex-direction:column; } .tracker-grid .general-row{ grid-template-columns:minmax(0,1fr); gap:10px; } .tracker-grid .general-top{ grid-column:1; grid-row:1; } .tracker-grid .metric-grid{ grid-column:1; grid-row:2; } .tracker-grid .tactic-toggle{ grid-column:1; grid-row:3; } .tracker-grid .general-name-check{ grid-column:1; grid-row:4; } .tracker-column-head{ display:none; } }
+  @media(max-width:700px){ .tracker-grid .metric-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .metric-grid .metric:first-child{ grid-column:1/-1; } }
+  @media(max-width:460px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .growth-stat-card{ padding:11px; } .growth-stat-card .num{ font-size:23px; } .growth-tier-counts{ gap:8px; flex-wrap:wrap; } .growth-tier-count{ gap:4px; } .growth-tier-count .num{ font-size:20px; } .tracker-toolbar-actions .search-box{ flex-basis:100%; } .tracker-grid .card{ padding:15px; } }
 
   .group-filter{ display:flex; gap:6px; margin: 14px 0 20px; flex-wrap:wrap; }
   .filter-pill{
@@ -731,8 +742,8 @@ header{
 
   /* ---------- detail cards ---------- */
   .grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-  .tracker-grid{ grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr)); gap:18px; }
-  @media(max-width:460px){ .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:12px; } }
+  .tracker-grid{ grid-template-columns:minmax(0,1fr); gap:14px; }
+  @media(max-width:460px){ .tracker-grid{ gap:12px; } }
   .card{ background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 17px 14px; }
   .card-head{ display:flex; align-items:center; gap:8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); }
   .card-head .nickname{ font-weight:700; font-size: 16.5px; color: var(--text); }
@@ -1289,6 +1300,7 @@ function cardHtml(member){
         <button class="icon-btn" onclick="confirmRemove('${member.id}')" title="맹원 삭제">✕</button>
       </div>
       ${deckTabsHtml(member, activeIndex)}
+      <div class="tracker-column-head" aria-hidden="true"><span>장수 정보</span><span>진급 · 컬렉션 · 이미지</span><span>전법 완성도</span></div>
       ${rows}
     </div>
   `;
@@ -2071,7 +2083,7 @@ function renderGrowthChart(){
     return;
   }
 
-  const W = 800, H = 320, padL = 50, padR = 20, padT = 20, padB = 34;
+  const W = 900, H = 300, padL = 50, padR = 20, padT = 20, padB = 34;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const allValues = [].concat(high, mid, low).map(p => p.value);
   const autoMaxV = Math.max(10, ...allValues);
@@ -2251,13 +2263,25 @@ function growthRenderShell(){
     </header>
 
     <section class="growth-stat-grid" aria-label="맹원 현황">
-      <div class="growth-stat-card"><span class="label">전체 인원</span><span class="num" id="stat-count">0</span></div>
-      <div class="growth-stat-card"><span class="label">고진급</span><span class="num high" id="stat-high">0</span></div>
-      <div class="growth-stat-card"><span class="label">중진급</span><span class="num mid" id="stat-mid">0</span></div>
-      <div class="growth-stat-card"><span class="label">저진급</span><span class="num low" id="stat-low">0</span></div>
-      <div class="growth-stat-card"><span class="label">미등록</span><span class="num unreg" id="stat-unregistered">0</span></div>
-      <div class="growth-stat-card"><span class="label">업데이트 지연</span><span class="num stale" id="stat-stale">0</span></div>
+      <div class="growth-stat-card"><span class="label">전체 인원</span><div class="growth-stat-value"><span class="num" id="stat-count">0</span><span>명</span></div></div>
+      <div class="growth-stat-card"><span class="label">진급 그룹</span><div class="growth-tier-counts">
+        <div class="growth-tier-count"><span class="num high" id="stat-high">0</span><span class="label">고진급</span></div>
+        <div class="growth-tier-count"><span class="num mid" id="stat-mid">0</span><span class="label">중진급</span></div>
+        <div class="growth-tier-count"><span class="num low" id="stat-low">0</span><span class="label">저진급</span></div>
+      </div></div>
+      <div class="growth-stat-card"><span class="label">미등록</span><div class="growth-stat-value"><span class="num unreg" id="stat-unregistered">0</span><span>명</span></div></div>
+      <div class="growth-stat-card"><span class="label">업데이트 지연</span><div class="growth-stat-value"><span class="num stale" id="stat-stale">0</span><span>명</span></div></div>
     </section>
+
+    <div class="growth-view-row">
+      <span class="growth-view-label">화면 선택</span>
+      <div class="view-tabs" role="tablist" aria-label="개척덱 화면">
+        <button class="view-tab active" data-mode="detail" onclick="setViewMode('detail')">상세 입력</button>
+        <button class="view-tab" data-mode="summary" onclick="setViewMode('summary')">간소화 보기</button>
+        <button class="view-tab" data-mode="graph" onclick="setViewMode('graph')">성장 그래프</button>
+        <button class="view-tab" data-mode="territory" onclick="setViewMode('territory')">토지 분포</button>
+      </div>
+    </div>
 
     <div class="growth-actions">
       <div class="search-box"><input type="text" id="search-input" placeholder="닉네임으로 검색" /></div>
@@ -2267,15 +2291,6 @@ function growthRenderShell(){
       </div>
       <button class="btn btn-primary edit-only" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
       <button class="btn btn-danger edit-only" onclick="growthResetMembers()">명단 초기화</button>
-    </div>
-    <div class="growth-view-row">
-      <span class="growth-view-label">화면 선택</span>
-      <div class="view-tabs" role="tablist" aria-label="개척덱 화면">
-        <button class="view-tab active" data-mode="detail" onclick="setViewMode('detail')">상세 입력</button>
-        <button class="view-tab" data-mode="summary" onclick="setViewMode('summary')">간소화 보기</button>
-        <button class="view-tab" data-mode="graph" onclick="setViewMode('graph')">성장 그래프</button>
-        <button class="view-tab" data-mode="territory" onclick="setViewMode('territory')">토지 분포</button>
-      </div>
     </div>
 
     <div id="member-area" class="growth-members-area"></div>
@@ -2344,7 +2359,7 @@ function _growthRenderMemberAreaCore(){
   if (growthState.viewMode === 'graph'){
     area.innerHTML = `
       <div class="chart-card">
-        <p class="chart-note">그룹(고진급·중진급·저진급)별, 맹원마다 세 장수 레벨의 평균치를 구한 뒤 그 값을 다시 그룹 내에서 평균낸 시간대별 추이입니다. 검색/그룹 필터는 그래프에는 적용되지 않아요.</p>
+        <div class="growth-chart-head"><div><h2>진급 그룹별 평균 성장</h2><p>각 그룹의 세 장수 평균 레벨을 시간대별로 비교합니다.</p></div></div>
         <div class="chart-controls">
           <button class="btn chart-zoom-btn" onclick="growthChartZoomStep(-1)" title="확대">🔍+</button>
           <button class="btn chart-zoom-btn" onclick="growthChartZoomStep(1)" title="축소">🔍−</button>
