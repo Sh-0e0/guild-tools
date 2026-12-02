@@ -1763,7 +1763,10 @@ function blankSnapshotFields(){
 // 12시간 넘게 갱신이 없으면 "업데이트 지연"으로 표시.
 const STALE_MS = 12 * 60 * 60 * 1000;
 function isStale(snap){
-  return !!snap && (Date.now() - snap.ts) > STALE_MS;
+  if (!snap) return false;
+  // 시즌 전 미리 입력한 기록은 시즌 시작 시각부터 새로 측정합니다.
+  const baseline = Math.max(Number(snap.ts) || 0, growthSeasonStartTs());
+  return (Date.now() - baseline) > STALE_MS;
 }
 
 let growthState = {
@@ -1777,10 +1780,14 @@ let growthState = {
 };
 
 const SEASON_STARTS = { '시즌 6': new Date('2026-12-05T11:00:00+09:00').getTime() };
-function growthInputsOpen(){
+function growthSeasonStartTs(){
   const name = ((seasonState.list[seasonState.view] || {}).name || '').replace(/\s/g, '');
   const start = Object.entries(SEASON_STARTS).find(([n]) => n.replace(/\s/g, '') === name);
-  return !start || Date.now() >= start[1];
+  return start ? start[1] : 0;
+}
+function growthInputsOpen(){
+  const start = growthSeasonStartTs();
+  return !start || Date.now() >= start;
 }
 
 function getLatestSnapshot(member){
