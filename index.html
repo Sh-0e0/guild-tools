@@ -68,6 +68,8 @@
   .stat-row{
     display:flex;
     gap: 22px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
   }
   .stat{
     text-align:right;
@@ -79,6 +81,9 @@
     color: var(--gold);
     line-height:1;
   }
+  .stat .num.high{ color:var(--gold); }
+  .stat .num.mid{ color:var(--full); }
+  .stat .num.low{ color:var(--accent); }
   .stat .label{
     font-size:11.5px;
     color: var(--text-faint);
@@ -1400,6 +1405,17 @@ function submitAddModal(){
 function updateMemberCount(){
   const el = document.getElementById('member-count');
   if (el) el.textContent = state.members.length;
+  const counts = { high:0, mid:0, low:0 };
+  state.members.forEach(member => (member.decks || []).forEach(deck => {
+    const generals = (deck.generals || []).slice(0,3);
+    if (generals.length !== 3 || generals.some(g => !String(g.name || '').trim())) return;
+    const average = generals.reduce((sum, g) => sum + totalLevel(g), 0) / 3;
+    counts[deckTier(average)]++;
+  }));
+  ['high','mid','low'].forEach(tier => {
+    const countEl = document.getElementById('deck-count-' + tier);
+    if (countEl) countEl.textContent = counts[tier];
+  });
 }
 
 function toggleViewMode(){
@@ -1425,6 +1441,18 @@ function renderShell(){
         <div class="stat">
           <div class="num" id="member-count">${state.members.length}</div>
           <div class="label">등록 맹원</div>
+        </div>
+        <div class="stat">
+          <div class="num high" id="deck-count-high">0</div>
+          <div class="label">고진급 덱</div>
+        </div>
+        <div class="stat">
+          <div class="num mid" id="deck-count-mid">0</div>
+          <div class="label">중진급 덱</div>
+        </div>
+        <div class="stat">
+          <div class="num low" id="deck-count-low">0</div>
+          <div class="label">저진급 덱</div>
         </div>
       </div>
     </header>
@@ -1467,6 +1495,8 @@ function renderShell(){
       </section>
     </section>
   `;
+
+  updateMemberCount();
 
   document.getElementById('search-input').value = state.search;
   document.getElementById('search-input').addEventListener('input', function(e){
@@ -1530,6 +1560,7 @@ function _renderMemberAreaCore(){
         parseInt(e.target.dataset.gIndex, 10),
         e.target.value
       );
+      updateMemberCount();
       renderGeneralNameCheck(e.target);
     });
     input.addEventListener('change', renderDeckAnalysis);
@@ -1539,6 +1570,7 @@ function _renderMemberAreaCore(){
 }
 
 function renderMemberArea(){
+  updateMemberCount();
   _renderMemberAreaCore();
   applyReadOnlyUI();
   renderDeckAnalysis();
