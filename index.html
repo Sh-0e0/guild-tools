@@ -456,6 +456,17 @@
     gap:8px;
     margin-top: 16px;
   }
+  .roster-manager-modal{ display:flex; flex-direction:column; max-width:620px; max-height:calc(100vh - 36px); }
+  .roster-manager-tools{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .roster-manager-tools input{ flex:1 1 200px; min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; }
+  .roster-manager-list{ overflow:auto; min-height:120px; max-height:min(55vh,520px); border-top:1px solid var(--border-soft); }
+  .roster-manager-row{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--border-soft); }
+  .roster-manager-row input{ width:18px; height:18px; accent-color:var(--accent); }
+  .roster-manager-name{ min-width:0; overflow-wrap:anywhere; font-weight:600; }
+  .roster-manager-row .btn{ padding:7px 10px; font-size:12px; }
+  .roster-manager-empty{ padding:28px 10px; text-align:center; color:var(--text-muted); }
+  .roster-manager-selection{ color:var(--text-muted); font-size:12px; margin-right:auto; }
+  @media(max-width:560px){ .roster-manager-modal{ padding:18px; } .roster-manager-actions{ align-items:stretch; flex-wrap:wrap; } .roster-manager-actions .roster-manager-selection{ flex-basis:100%; } }
 
   .toast{
     position: fixed;
@@ -852,6 +863,7 @@ header{
   /* ---------- modal ---------- */
   .modal-backdrop{ position:fixed; inset:0; background: rgba(8,10,14,0.7); display:flex; align-items:center; justify-content:center; z-index: 50; padding: 20px; }
   .modal{ background: var(--surface); border:1px solid var(--border); border-radius: 14px; padding: 24px; max-width: 460px; width: 100%; }
+  .modal.roster-manager-modal{ max-width:620px; max-height:calc(100vh - 36px); }
   .modal h2{ margin: 0 0 6px; font-size: 18px; }
   .modal p{ color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
   .modal textarea{ width:100%; min-height: 140px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 12px; font-family: inherit; font-size: 13.5px; resize: vertical; }
@@ -1085,7 +1097,9 @@ let state = {
   analysisType: 'tier',
   tierDeckQuery: '',
   tierDeckSelection: 0,
-  activeDeck: {}         // memberId -> currently viewed deck index
+  activeDeck: {},        // memberId -> currently viewed deck index
+  rosterManagerQuery: '',
+  rosterSelected: new Set()
 };
 
 // 컬렉션/이미지는 진급 수치와 무관한 단순 보유(1)/미보유(0) 값.
@@ -1464,6 +1478,7 @@ function renderShell(){
           <button class="btn" id="view-toggle-btn" onclick="toggleViewMode()">간소화 보기</button>
           <button class="btn btn-primary" id="analysis-toggle-btn" onclick="toggleDeckAnalysis()">덱 입력·명단</button>
         </div>
+        <button class="btn edit-only" onclick="openRosterManager()">명단 관리</button>
         <button class="btn btn-danger edit-only tracker-danger" onclick="resetMembers()">명단 초기화</button>
       </div>
       <div class="tracker-toolbar-actions">
@@ -2379,6 +2394,7 @@ function growthRenderShell(){
         <input type="text" id="quick-add-input" placeholder="이름 입력 후 Enter" />
         <button class="btn" id="quick-add-btn">추가</button>
       </div>
+      <button class="btn edit-only" onclick="openRosterManager()">명단 관리</button>
       <button class="btn btn-primary edit-only" onclick="openAddModal(growthAddMembersBulk)">+ 여러 명 등록</button>
       <button class="btn btn-danger edit-only" onclick="growthResetMembers()">명단 초기화</button>
       <button class="btn edit-only" onclick="resetSeasonSurveyData()">조사 데이터 초기화</button>
@@ -2885,6 +2901,116 @@ function confirmRemoveMember(id){
   u[seasonPath(sid, 'tracker/' + id)] = null;
   u[seasonPath(sid, 'growth/' + id)] = null;
   db.ref().update(u).catch(e => showToast('삭제 실패: ' + describeStorageError(e)));
+}
+
+function openRosterManager(){
+  if (blockIfReadOnly()) return;
+  if (document.getElementById('roster-manager-modal')) return;
+  state.rosterManagerQuery = '';
+  state.rosterSelected = new Set();
+  const modal = document.createElement('div');
+  modal.id = 'roster-manager-modal';
+  modal.className = 'modal-backdrop';
+  modal.innerHTML = `<div class="modal roster-manager-modal" role="dialog" aria-modal="true" aria-labelledby="roster-manager-title">
+    <h2 id="roster-manager-title">명단 관리</h2>
+    <p>계정명을 수정하거나, 접은 맹원·테스트 계정을 골라 삭제할 수 있어요. 삭제하면 해당 계정의 덱과 개척덱 기록도 함께 지워집니다.</p>
+    <div class="roster-manager-tools"><input id="roster-manager-search" type="search" placeholder="맹원 이름 검색" autocomplete="off"><button class="btn" id="roster-select-filtered">검색 결과 전체 선택</button></div>
+    <div class="roster-manager-list" id="roster-manager-list"></div>
+    <div class="modal-actions roster-manager-actions"><span class="roster-manager-selection" id="roster-manager-selection">0명 선택</span><button class="btn" id="roster-manager-close">닫기</button><button class="btn btn-danger" id="roster-manager-delete">선택 삭제</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  const search = document.getElementById('roster-manager-search');
+  search.addEventListener('input', () => { state.rosterManagerQuery = search.value; renderRosterManagerList(); });
+  document.getElementById('roster-select-filtered').addEventListener('click', toggleRosterFilteredSelection);
+  document.getElementById('roster-manager-close').addEventListener('click', closeRosterManager);
+  document.getElementById('roster-manager-delete').addEventListener('click', deleteSelectedRosterMembers);
+  document.getElementById('roster-manager-list').addEventListener('change', e => {
+    const box = e.target.closest('[data-roster-select]'); if (!box) return;
+    if (box.checked) state.rosterSelected.add(box.dataset.rosterSelect); else state.rosterSelected.delete(box.dataset.rosterSelect);
+    updateRosterManagerSelection();
+  });
+  document.getElementById('roster-manager-list').addEventListener('click', e => {
+    const button = e.target.closest('[data-roster-rename]');
+    if (button) renameRosterMember(button.dataset.rosterRename);
+  });
+  renderRosterManagerList();
+  search.focus();
+}
+
+function closeRosterManager(){
+  const modal = document.getElementById('roster-manager-modal');
+  if (modal) modal.remove();
+  state.rosterSelected = new Set();
+}
+
+function renderRosterManagerList(){
+  const list = document.getElementById('roster-manager-list'); if (!list) return;
+  const q = state.rosterManagerQuery.trim().toLocaleLowerCase();
+  const members = rosterSorted().filter(row => !q || row.nickname.toLocaleLowerCase().includes(q));
+  list.innerHTML = members.length ? members.map(row => `<div class="roster-manager-row">
+    <input type="checkbox" data-roster-select="${escapeAttr(row.id)}" aria-label="${escapeAttr(row.nickname)} 선택" ${state.rosterSelected.has(row.id)?'checked':''}>
+    <span class="roster-manager-name">${escapeAttr(row.nickname)}</span>
+    <button type="button" class="btn" data-roster-rename="${escapeAttr(row.id)}">이름 수정</button>
+  </div>`).join('') : '<div class="roster-manager-empty">검색된 맹원이 없습니다.</div>';
+  updateRosterManagerSelection();
+}
+
+function updateRosterManagerSelection(){
+  const label = document.getElementById('roster-manager-selection');
+  const button = document.getElementById('roster-manager-delete');
+  if (label) label.textContent = state.rosterSelected.size + '명 선택';
+  if (button) button.textContent = state.rosterSelected.size ? '선택 삭제 (' + state.rosterSelected.size + ')' : '선택 삭제';
+}
+
+function toggleRosterFilteredSelection(){
+  const q = state.rosterManagerQuery.trim().toLocaleLowerCase();
+  const visible = rosterSorted().filter(row => !q || row.nickname.toLocaleLowerCase().includes(q));
+  const allSelected = visible.length > 0 && visible.every(row => state.rosterSelected.has(row.id));
+  visible.forEach(row => allSelected ? state.rosterSelected.delete(row.id) : state.rosterSelected.add(row.id));
+  renderRosterManagerList();
+}
+
+async function renameRosterMember(id){
+  if (blockIfReadOnly()) return;
+  const current = DB.roster[id]; if (!current) return;
+  const oldName = typeof current === 'string' ? current : current.nickname;
+  const name = (prompt('새 계정명을 입력하세요.', oldName) || '').trim();
+  if (!name || name === oldName) return;
+  const duplicate = rosterSorted().some(row => row.id !== id && row.nickname.toLocaleLowerCase() === name.toLocaleLowerCase());
+  if (duplicate){ showToast('이미 명단에 있는 이름이에요'); return; }
+  const record = typeof current === 'string' ? { nickname:name, order:Date.now() * 1000 } : { ...current, nickname:name };
+  try{
+    await db.ref(seasonPath(seasonState.view, 'roster/' + id)).set(record);
+    DB.roster[id] = record;
+    const member = state.members.find(row => row.id === id); if (member) member.nickname = name;
+    const growthMember = growthState.members.find(row => row.id === id); if (growthMember) growthMember.nickname = name;
+    renderRosterManagerList();
+    if (currentPage === 'tracker') renderMemberArea();
+    else if (currentPage === 'growth') growthRenderMemberArea();
+    showToast('계정명을 수정했어요');
+  }catch(e){ showToast('이름 수정 실패: ' + describeStorageError(e)); }
+}
+
+async function deleteSelectedRosterMembers(){
+  if (blockIfReadOnly()) return;
+  const ids = Array.from(state.rosterSelected).filter(id => DB.roster[id]);
+  if (!ids.length){ showToast('삭제할 맹원을 선택해 주세요'); return; }
+  if (!confirm('선택한 ' + ids.length + '명을 현재 시즌 명단에서 삭제할까요?\n해당 계정의 덱 조사·개척덱 기록도 함께 삭제됩니다. 되돌릴 수 없어요.')) return;
+  const sid = seasonState.view, updates = {};
+  ids.forEach(id => {
+    updates[seasonPath(sid, 'roster/' + id)] = null;
+    updates[seasonPath(sid, 'tracker/' + id)] = null;
+    updates[seasonPath(sid, 'growth/' + id)] = null;
+  });
+  try{
+    await flushNow();
+    await db.ref().update(updates);
+    closeRosterManager();
+    await attachSeason(sid);
+    renderTopbar();
+    renderCurrentPageSafe();
+    showToast(ids.length + '명을 삭제했어요');
+  }catch(e){ showToast('삭제 실패: ' + describeStorageError(e)); }
 }
 
 function resetSeasonRoster(){
