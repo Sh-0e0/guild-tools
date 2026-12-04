@@ -170,9 +170,7 @@ try{
 const ROLES = ['주장', '부장 1', '부장 2'];
 const MAX_DECKS = 10;
 const REMEMBER_KEY = 'guild-member-pick';
-const SELFADD_KEY = 'guild-member-selfadd';
 const MAX_NAME = 20;          // 닉네임 최대 글자 수
-const SELF_ADD_LIMIT = 3;     // 한 기기에서 한 시즌에 직접 추가할 수 있는 횟수(실수·장난 방지)
 
 // 사용자가 제공한 장수 확률표에서 확률값을 제외하고 이름만 보관합니다.
 const GENERAL_NAME_CATALOG = [
@@ -335,13 +333,6 @@ function rosterFrom(rs){
 }
 function normName(s){ return String(s).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 function nameKey(s){ return normName(s).replace(/\s/g, '').toLowerCase(); }
-function selfAddCount(){
-  try{ const o = JSON.parse(localStorage.getItem(SELFADD_KEY) || '{}'); return o.sid === S.sid ? (o.n || 0) : 0; }catch(e){ return 0; }
-}
-function bumpSelfAdd(){
-  try{ localStorage.setItem(SELFADD_KEY, JSON.stringify({ sid: S.sid, n: selfAddCount() + 1 })); }catch(e){}
-}
-
 // ---------- 시작 ----------
 function fatal(html){ $('#app').innerHTML = '<div class="fatal">' + html + '</div>'; }
 
@@ -431,7 +422,6 @@ async function addSelf(){
   const name = normName($('#new-name').value);
   if (!name) return showErr('닉네임을 입력해 주세요.');
   if (name.length > MAX_NAME) return showErr('닉네임은 ' + MAX_NAME + '자까지 입력할 수 있어요.');
-  if (selfAddCount() >= SELF_ADD_LIMIT) return showErr('이 기기에서는 더 추가할 수 없어요. 관리자에게 알려주세요.');
   if (!confirm('"' + name + '" 이름으로 명단에 새로 추가할까요?\n이미 명단에 있는 내 이름이 아닌지 한 번 더 확인해 주세요.')) return;
   S.busy = true;
   const btn = $('#add-self-btn'); if (btn) btn.disabled = true;
@@ -449,7 +439,6 @@ async function addSelf(){
     }
     const id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     await withTimeout(db.ref('seasons/' + S.sid + '/roster/' + id).set({ nickname: name, order: Date.now() * 1000, self: true }), 15000);
-    bumpSelfAdd();
     S.roster.push({ id, nickname: name });
     S.busy = false;
     history.pushState({ guildMemberPage: 'member', id }, '', location.href);
