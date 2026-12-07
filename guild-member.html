@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>맹원 정보 입력</title>
+<title>백화맹 덱 조사</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -98,6 +98,15 @@
   .g-name::placeholder{ color: var(--text-faint); font-weight: 400; }
   .general-name-check{ margin:-3px 0 9px; color:#9C5A17; font-size:12px; line-height:1.45; }
   .name-suggestion{ background:none; color:var(--accent); font:inherit; font-weight:700; text-decoration:underline; padding:0 3px; }
+  .growth-locked-state{ margin-top:18px; padding:20px; border:1px solid var(--full); border-radius:12px; background:var(--full-soft); }
+  .growth-locked-state strong{ display:block; color:var(--full); font-size:16px; margin-bottom:6px; }
+  .growth-locked-state p{ margin:0; color:var(--text-muted); line-height:1.55; }
+  .growth-locked-generals{ display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+  .growth-locked-generals span{ padding:6px 10px; border-radius:20px; background:var(--surface); color:var(--text); font-weight:600; font-size:12px; }
+  .growth-transfer-action{ margin:20px 0 10px; padding:16px; border:1px solid var(--border); border-radius:12px; background:var(--surface); text-align:center; }
+  .growth-transfer-action p{ margin:0 0 12px; color:var(--text-muted); font-size:12px; line-height:1.5; }
+  .growth-transfer-action button{ width:100%; min-height:48px; border-radius:9px; background:var(--full); color:#fff; font-size:15px; font-weight:800; }
+  .growth-transfer-action button:disabled{ opacity:.65; }
   .rank{ flex-shrink:0; font-size: 12px; font-weight: 700; border-radius: 20px; padding: 5px 11px; border: 1px solid var(--border); }
   .rank.elite{ background: var(--gold-soft); color: var(--gold); border-color: transparent; }
   .rank.regular{ background: var(--surface-2); color: var(--text-muted); }
@@ -328,7 +337,7 @@ function totalGrade(g){ return g.promotion + (g.collection ? 1 : 0) + (g.image ?
 function rosterFrom(rs){
   return Object.keys(rs || {}).map(id => {
     const r = rs[id];
-    return { id, nickname: (typeof r === 'string') ? r : ((r && r.nickname) || '') };
+    return { id, nickname: (typeof r === 'string') ? r : ((r && r.nickname) || ''), growthTransferSuccessAt: (r && typeof r === 'object') ? (Number(r.growthTransferSuccessAt) || 0) : 0 };
   }).filter(r => r.nickname).sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko'));
 }
 function normName(s){ return String(s).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -364,7 +373,7 @@ async function init(){
 
 function headerHtml(){
   const isEditing = !!S.me;
-  return '<header class="top"><div class="top-line"><div><div class="top-eyebrow">' + (isEditing ? '맹원 입력 · 내 정보' : '맹원 입력 · 계정 선택') + '</div>' +
+  return '<header class="top"><div class="top-line"><div><div class="top-eyebrow">백화맹 덱 조사 · ' + (isEditing ? '내 정보' : '계정 선택') + '</div>' +
     '<h1>' + (isEditing ? '내 덱 정보' : '계정 선택') + '</h1></div>' +
     '<span class="season-badge">' + esc(S.seasonName) + '</span></div>' +
     '<p>' + (isEditing ? '덱 정보를 입력하고 저장하면 지휘부 화면에 바로 반영됩니다.' : '게임 계정을 선택해 정보를 입력하세요. 계정이 목록에 없다면 직접 추가할 수 있습니다.') + '</p></header>';
@@ -509,6 +518,7 @@ function trackerGeneralHtml(g, i){
 }
 
 function growthGeneralHtml(g, i){
+  if (S.me && S.me.growthTransferSuccessAt) return '';
   const reg = g.rank === 'regular';
   return '<div class="general">' +
     '<div class="g-top"><span class="role ' + (i ? 'vice' : '') + '">' + ROLES[i] + '</span>' +
@@ -538,6 +548,10 @@ function formHtml(){
       '<div class="deck-tabs">' + tabs + add + del + '</div>' +
       d.generals.map(trackerGeneralHtml).join('');
   }
+  if (S.me && S.me.growthTransferSuccessAt){
+    const generals = (S.growth.generals || []).map(g => g.name ? '<span>' + esc(g.name) + '</span>' : '').join('');
+    return '<div class="growth-locked-state"><strong>1군 전환 성공으로 개척덱 입력이 잠겨 있어요.</strong><p>이번 시즌 개척덱 기록은 수정할 수 없습니다. 기록한 장수 정보는 보존됩니다.</p>' + (generals ? '<div class="growth-locked-generals">' + generals + '</div>' : '') + '</div>';
+  }
   return '<div class="form-section-head"><div><strong>개척덱 현황</strong><p>' + (growthInputsOpen() ? '현재 레벨과 점령한 최대 토지를 입력해 주세요.' : '시즌 시작 전에는 장수와 보유 정보만 등록해 주세요. 레벨·점령 토지 입력은 12월 5일 오전 11시부터 열립니다.') + '</p></div><span class="form-section-count">시간대 기록</span></div>' +
     S.growth.generals.map(growthGeneralHtml).join('') +
     (growthInputsOpen() ? '<div class="territory"><div class="label">점령한 최대 토지 레벨 (3~10)</div>' + pipsHtml('terr', 0, S.growth.territory, 3, 10) + '</div>' : '');
@@ -552,8 +566,9 @@ function renderMain(){
       '<button class="tab ' + (S.tab === 'growth' ? 'active' : '') + '" data-act="tab" data-v="growth">개척덱</button>' +
     '</div>' + note +
     '<div id="form-area">' + formHtml() + '</div>' +
-    '<div class="savebar"><div class="savebar-inner"><button class="save" id="save-btn" data-act="save">' +
-      (S.tab === 'tracker' ? '덱 정보 저장' : '개척덱 정보 저장') + '</button></div></div>';
+    (S.tab === 'growth' && !(S.me && S.me.growthTransferSuccessAt) ? '<div class="growth-transfer-action"><p>1군 전환에 성공하면 이번 시즌 개척덱 기록이 잠기고 수정할 수 없어요.</p><button id="growth-transfer-success" data-act="growth-transfer-success">1군전환 성공</button></div>' : '') +
+    (S.tab === 'growth' && S.me && S.me.growthTransferSuccessAt ? '' : '<div class="savebar"><div class="savebar-inner"><button class="save" id="save-btn" data-act="save">' +
+      (S.tab === 'tracker' ? '덱 정보 저장' : '개척덱 정보 저장') + '</button></div></div>');
   renderGeneralNameChecks($('#form-area'));
 }
 
@@ -570,6 +585,7 @@ function renderGeneralNameChecks(root){
 document.addEventListener('input', e => {
   const t = e.target;
   if (!t.dataset || !t.dataset.field) return;
+  if (S.tab === 'growth' && S.me && S.me.growthTransferSuccessAt) return;
   const gi = parseInt(t.dataset.g, 10);
   const g = (S.tab === 'tracker') ? S.decks[S.activeDeck].generals[gi] : S.growth.generals[gi];
   if (!g) return;
@@ -595,7 +611,9 @@ document.addEventListener('click', e => {
     S.me = null; return renderPicker();
   }
   if (act === 'tab'){ S.tab = b.dataset.v; S.notice = null; return renderMain(); }
+  if (act === 'growth-transfer-success') return markGrowthTransferSuccess();
   if (act === 'save'){ return S.tab === 'tracker' ? saveTracker() : saveGrowth(); }
+  if (S.tab === 'growth' && S.me && S.me.growthTransferSuccessAt) return;
 
   if (act === 'deck'){ S.activeDeck = parseInt(b.dataset.i, 10); return renderFormOnly(); }
   if (act === 'deck-add'){
@@ -677,11 +695,21 @@ async function saveTracker(){
 }
 
 async function saveGrowth(){
+  if (S.me && S.me.growthTransferSuccessAt){ setNotice('err', '1군 전환 성공 처리되어 개척덱을 수정할 수 없어요.'); return; }
   if (S.busy) return;
   S.busy = true;
   const btn = $('#save-btn'); if (btn){ btn.disabled = true; btn.textContent = '저장 중...'; }
   try{
     if (!(await stillCurrentSeason())) return;
+    const rosterRef = db.ref('seasons/' + S.sid + '/roster/' + S.me.id);
+    const rosterValue = (await withTimeout(rosterRef.once('value'), 12000)).val();
+    const successAt = rosterValue && typeof rosterValue === 'object' ? Number(rosterValue.growthTransferSuccessAt) || 0 : 0;
+    if (successAt){
+      S.me.growthTransferSuccessAt = successAt;
+      S.notice = { kind:'err', text:'1군 전환 성공 처리되어 개척덱을 수정할 수 없어요.' };
+      renderMain();
+      return;
+    }
     const hk = hourKeyNow();
     const snap = { hourKey: hk, ts: Date.now(), generals: S.growth.generals.map(normGG), territory: S.growth.territory };
     await withTimeout(db.ref('seasons/' + S.sid + '/growth/' + S.me.id + '/' + hk).set(JSON.stringify(snap)), 15000);
@@ -692,6 +720,36 @@ async function saveGrowth(){
   }finally{
     S.busy = false;
     const b2 = $('#save-btn'); if (b2){ b2.disabled = false; b2.textContent = '개척덱 정보 저장'; }
+  }
+}
+
+async function markGrowthTransferSuccess(){
+  if (S.tab !== 'growth' || !S.me || S.me.growthTransferSuccessAt || S.busy) return;
+  if (!confirm('정말로 1군 전환에 성공하셨습니까?\n성공 처리하면 이번 시즌 개척덱을 더 이상 수정할 수 없습니다.')) return;
+  S.busy = true;
+  const button = document.getElementById('growth-transfer-success');
+  if (button){ button.disabled = true; button.textContent = '확인 중...'; }
+  try{
+    if (!(await stillCurrentSeason())) return;
+    const ref = db.ref('seasons/' + S.sid + '/roster/' + S.me.id);
+    const current = (await withTimeout(ref.once('value'), 12000)).val();
+    if (current && typeof current === 'object' && Number(current.growthTransferSuccessAt)){
+      S.me.growthTransferSuccessAt = Number(current.growthTransferSuccessAt);
+      S.notice = { kind:'ok', text:'이미 1군 전환 성공으로 처리된 계정이에요.' };
+    } else {
+      const record = current && typeof current === 'object' ? { ...current } : { nickname:S.me.nickname, order:Date.now() * 1000 };
+      const ts = Date.now();
+      record.growthTransferSuccessAt = ts;
+      await withTimeout(ref.set(record), 15000);
+      S.me.growthTransferSuccessAt = ts;
+      S.notice = { kind:'ok', text:'1군 전환 성공으로 표시했어요. 이번 시즌 개척덱 입력이 잠겼습니다.' };
+    }
+    renderMain();
+  }catch(e){
+    console.error(e);
+    setNotice('err', '완료 처리에 실패했어요: ' + describeError(e));
+  }finally{
+    S.busy = false;
   }
 }
 

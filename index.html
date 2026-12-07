@@ -693,6 +693,10 @@ header{
   .growth-stat-card .num.low{ color:var(--accent); }
   .growth-stat-card .num.unreg{ color:var(--text-faint); }
   .growth-stat-card .num.stale{ color:var(--stale); }
+  .growth-stat-exclusions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 14px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .growth-stat-exclusions-label{ color:var(--text-muted); font-size:12px; font-weight:700; margin-right:4px; }
+  .growth-stat-exclusions .filter-pill{ border-radius:8px; }
+  .growth-stat-exclusions .filter-pill.active{ background:var(--full-soft); border-color:var(--full); color:var(--full); }
   .growth-tier-counts{ display:flex; align-items:center; gap:18px; }
   .growth-tier-count{ display:flex; align-items:baseline; gap:6px; }
   .growth-tier-count .num{ font-size:23px; }
@@ -1823,7 +1827,8 @@ let growthState = {
   viewMode: 'detail',      // 'detail' | 'summary' | 'graph' | 'territory'
   groupFilter: 'all',      // 'all' | 'high' | 'mid' | 'low' | 'unregistered'
   staleOnly: false,
-  chartPeriod: '7', chartTier: 'all', chartSearch: ''
+  chartPeriod: '7', chartTier: 'all', chartSearch: '',
+  excludeStaleFromStats: false, excludeTransferredFromStats: false
 };
 
 const SEASON_STARTS = { '시즌 6': new Date('2026-12-05T11:00:00+09:00').getTime() };
@@ -1839,6 +1844,25 @@ function growthInputsOpen(){
 
 function getLatestSnapshot(member){
   return member.history.length ? member.history[member.history.length - 1] : null;
+}
+
+function growthStatsMembers(){
+  return growthState.members.filter(member => {
+    if (growthState.excludeStaleFromStats && isStale(getLatestSnapshot(member))) return false;
+    if (growthState.excludeTransferredFromStats && member.growthTransferSuccessAt) return false;
+    return true;
+  });
+}
+
+function toggleGrowthStatsExclusion(kind){
+  const key = kind === 'stale' ? 'excludeStaleFromStats' : 'excludeTransferredFromStats';
+  growthState[key] = !growthState[key];
+  const button = document.querySelector('[data-growth-exclusion="' + kind + '"]');
+  if (button){
+    button.classList.toggle('active', growthState[key]);
+    button.setAttribute('aria-pressed', String(growthState[key]));
+  }
+  growthRenderMemberArea();
 }
 
 // All edits land on the current hour's snapshot. If one doesn't exist yet
@@ -2100,7 +2124,7 @@ function avg(arr){ return arr.reduce((a,b)=>a+b, 0) / arr.length; }
 function buildGrowthSeries(){
   const hourSet = new Set();
   const query = growthState.chartSearch.trim().toLocaleLowerCase();
-  const members = growthState.members.filter(m => !query || m.nickname.toLocaleLowerCase().includes(query));
+  const members = growthStatsMembers().filter(m => !query || m.nickname.toLocaleLowerCase().includes(query));
   members.forEach(m => m.history.forEach(h => hourSet.add(h.hourKey)));
   const cutoff = growthState.chartPeriod === 'all' ? 0 : Date.now() - Number(growthState.chartPeriod) * 86400000;
   const filteredHours = Array.from(hourSet).sort().filter(h => !cutoff || new Date(h + ':00').getTime() >= cutoff);
@@ -2243,7 +2267,7 @@ function buildTerritoryDistribution(){
   const dist = {};
   for (let t=3; t<=10; t++) dist[t] = { high: 0, mid: 0, low: 0 };
   let counted = 0;
-  growthState.members.forEach(m => {
+  growthStatsMembers().forEach(m => {
     const snap = getLatestSnapshot(m);
     if (!snap) return;
     const tier = tierOf(avgPromotion(snap));
@@ -2368,7 +2392,7 @@ function growthRenderShell(){
     </header>
 
     <section class="growth-stat-grid" aria-label="맹원 현황">
-      <div class="growth-stat-card"><span class="label">전체 인원</span><div class="growth-stat-value"><span class="num" id="stat-count">0</span><span>명</span></div></div>
+      <div class="growth-stat-card"><span class="label">통계 대상</span><div class="growth-stat-value"><span class="num" id="stat-count">0</span><span>명</span></div></div>
       <div class="growth-stat-card"><span class="label">진급 그룹</span><div class="growth-tier-counts">
         <div class="growth-tier-count"><span class="num high" id="stat-high">0</span><span class="label">고진급</span></div>
         <div class="growth-tier-count"><span class="num mid" id="stat-mid">0</span><span class="label">중진급</span></div>
@@ -2377,6 +2401,12 @@ function growthRenderShell(){
       <div class="growth-stat-card"><span class="label">미등록</span><div class="growth-stat-value"><span class="num unreg" id="stat-unregistered">0</span><span>명</span></div></div>
       <div class="growth-stat-card"><span class="label">업데이트 지연</span><div class="growth-stat-value"><span class="num stale" id="stat-stale">0</span><span>명</span></div></div>
     </section>
+
+    <div class="growth-stat-exclusions" aria-label="성장 통계 대상 설정">
+      <span class="growth-stat-exclusions-label">통계 대상에서 제외</span>
+      <button class="filter-pill ${growthState.excludeStaleFromStats?'active':''}" data-growth-exclusion="stale" aria-pressed="${growthState.excludeStaleFromStats}" onclick="toggleGrowthStatsExclusion('stale')">업데이트 지연자</button>
+      <button class="filter-pill ${growthState.excludeTransferredFromStats?'active':''}" data-growth-exclusion="transferred" aria-pressed="${growthState.excludeTransferredFromStats}" onclick="toggleGrowthStatsExclusion('transferred')">1군 전환 성공자</button>
+    </div>
 
     <div class="growth-view-row">
       <span class="growth-view-label">화면 선택</span>
@@ -2427,14 +2457,14 @@ function growthRenderShell(){
 
 function updateStatCounts(){
   const counts = { high: 0, mid: 0, low: 0, unregistered: 0, stale: 0 };
-  growthState.members.forEach(m => {
+  growthStatsMembers().forEach(m => {
     const snap = getLatestSnapshot(m);
     if (!snap){ counts.unregistered++; return; }
     counts[tierOf(avgPromotion(snap))]++;
-    if (isStale(snap)) counts.stale++;
   });
+  growthState.members.forEach(m => { if (isStale(getLatestSnapshot(m))) counts.stale++; });
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('stat-count', growthState.members.length);
+  set('stat-count', growthStatsMembers().length);
   set('stat-high', counts.high);
   set('stat-mid', counts.mid);
   set('stat-low', counts.low);
@@ -2684,7 +2714,8 @@ function rosterSorted(){
     const nickname = (typeof r === 'string') ? r : ((r && r.nickname) || '');
     const order = (r && typeof r === 'object' && typeof r.order === 'number') ? r.order : 0;
     const self = !!(r && typeof r === 'object' && r.self);
-    return { id, nickname, order, self };
+    const growthTransferSuccessAt = (r && typeof r === 'object') ? (Number(r.growthTransferSuccessAt) || 0) : 0;
+    return { id, nickname, order, self, growthTransferSuccessAt };
   }).sort((a, b) => (a.order - b.order) || a.nickname.localeCompare(b.nickname, 'ko'));
 }
 
@@ -2744,6 +2775,7 @@ function rebuildGrowthMembers(){
     const serverMap = DB.growthJson[r.id] || {};
     let m = prev.get(r.id) || { id: r.id, nickname: r.nickname, history: [] };
     m.nickname = r.nickname;
+    m.growthTransferSuccessAt = r.growthTransferSuccessAt;
     const cache = growthCache[r.id] || (growthCache[r.id] = {});
     const byKey = new Map(m.history.map(s => [s.hourKey, s]));
     Object.keys(serverMap).forEach(hk => {
@@ -3078,7 +3110,7 @@ async function createNewSeason(){
     u['meta/currentSeason'] = sid;
     Object.keys(roster).forEach(id => {
       const r = roster[id];
-      if (r && typeof r === 'object'){ const copy = Object.assign({}, r); delete copy.self; u[seasonPath(sid, 'roster/' + id)] = copy; }
+      if (r && typeof r === 'object'){ const copy = Object.assign({}, r); delete copy.self; delete copy.growthTransferSuccessAt; u[seasonPath(sid, 'roster/' + id)] = copy; }
       else u[seasonPath(sid, 'roster/' + id)] = r;
     });
     await withTimeout(db.ref().update(u), 15000);
