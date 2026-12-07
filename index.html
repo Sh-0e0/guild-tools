@@ -683,8 +683,19 @@ header{
   .tracker-danger{ margin-left:auto; }
   .growth-header{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:16px; padding-bottom:19px; border-bottom:1px solid var(--border); }
   .growth-header .title-block p{ line-height:1.5; }
-  .growth-stat-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0 0 16px; }
+  .growth-stat-grid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:0 0 16px; }
   .growth-stat-card{ min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+  .growth-stat-card-button{ display:block; width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+  .growth-stat-card-button:hover{ border-color:var(--gold); }
+  .growth-transfer-list{ margin:0 0 16px; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .growth-transfer-list[hidden]{ display:none; }
+  .growth-transfer-list-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .growth-transfer-list-head h2{ margin:0; font-size:16px; }
+  .growth-transfer-list-count{ color:var(--text-muted); font-size:12px; }
+  .growth-transfer-list-head .btn{ margin-left:auto; }
+  .growth-transfer-names{ display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+  .growth-transfer-names li{ padding:7px 11px; border-radius:999px; background:var(--full-soft); color:var(--full); font-size:13px; font-weight:700; }
+  .growth-transfer-empty{ margin:0; color:var(--text-muted); font-size:13px; }
   .growth-stat-card .label{ display:block; color:var(--text-muted); font-size:11.5px; margin-bottom:8px; }
   .growth-stat-card .num{ font-size:25px; line-height:1; font-weight:800; }
   .growth-stat-value{ display:flex; align-items:baseline; gap:6px; color:var(--text-muted); font-size:12px; }
@@ -1828,7 +1839,8 @@ let growthState = {
   groupFilter: 'all',      // 'all' | 'high' | 'mid' | 'low' | 'unregistered'
   staleOnly: false,
   chartPeriod: '7', chartTier: 'all', chartSearch: '',
-  excludeStaleFromStats: false, excludeTransferredFromStats: false
+  excludeStaleFromStats: false, excludeTransferredFromStats: false,
+  showTransferredList: false
 };
 
 const SEASON_STARTS = { '시즌 6': new Date('2026-12-05T11:00:00+09:00').getTime() };
@@ -2400,7 +2412,10 @@ function growthRenderShell(){
       </div></div>
       <div class="growth-stat-card"><span class="label">미등록</span><div class="growth-stat-value"><span class="num unreg" id="stat-unregistered">0</span><span>명</span></div></div>
       <div class="growth-stat-card"><span class="label">업데이트 지연</span><div class="growth-stat-value"><span class="num stale" id="stat-stale">0</span><span>명</span></div></div>
+      <button type="button" class="growth-stat-card growth-stat-card-button" id="stat-transfer-success-card" aria-expanded="${growthState.showTransferredList}" aria-controls="growth-transferred-list" onclick="toggleGrowthTransferredList()"><span class="label">1군 전환 성공 · 명단 보기</span><div class="growth-stat-value"><span class="num mid" id="stat-transfer-success">0</span><span>명</span></div></button>
     </section>
+
+    <section class="growth-transfer-list" id="growth-transferred-list" ${growthState.showTransferredList?'':'hidden'} aria-label="1군 전환 성공자 명단"></section>
 
     <div class="growth-stat-exclusions" aria-label="성장 통계 대상 설정">
       <span class="growth-stat-exclusions-label">통계 대상에서 제외</span>
@@ -2455,6 +2470,31 @@ function growthRenderShell(){
   growthRenderMemberArea();
 }
 
+function toggleGrowthTransferredList(){
+  growthState.showTransferredList = !growthState.showTransferredList;
+  const card = document.getElementById('stat-transfer-success-card');
+  const panel = document.getElementById('growth-transferred-list');
+  if (card) card.setAttribute('aria-expanded', String(growthState.showTransferredList));
+  if (panel) panel.hidden = !growthState.showTransferredList;
+  if (growthState.showTransferredList) renderGrowthTransferredList();
+}
+
+function renderGrowthTransferredList(){
+  const panel = document.getElementById('growth-transferred-list');
+  if (!panel) return;
+  const members = growthState.members
+    .filter(member => member.growthTransferSuccessAt)
+    .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko'));
+  const names = members.map(member => `<li>${escapeAttr(member.nickname)}</li>`).join('');
+  panel.innerHTML = `
+    <div class="growth-transfer-list-head">
+      <h2>1군 전환 성공자 명단</h2><span class="growth-transfer-list-count">${members.length}명</span>
+      <button type="button" class="btn" onclick="toggleGrowthTransferredList()">닫기</button>
+    </div>
+    ${members.length ? `<ul class="growth-transfer-names">${names}</ul>` : '<p class="growth-transfer-empty">아직 1군 전환 성공자가 없습니다.</p>'}
+  `;
+}
+
 function updateStatCounts(){
   const counts = { high: 0, mid: 0, low: 0, unregistered: 0, stale: 0 };
   growthStatsMembers().forEach(m => {
@@ -2470,6 +2510,9 @@ function updateStatCounts(){
   set('stat-low', counts.low);
   set('stat-unregistered', counts.unregistered);
   set('stat-stale', counts.stale);
+  const transferred = growthState.members.filter(m => m.growthTransferSuccessAt).length;
+  set('stat-transfer-success', transferred);
+  if (growthState.showTransferredList) renderGrowthTransferredList();
 }
 
 function groupFilterHtml(){
