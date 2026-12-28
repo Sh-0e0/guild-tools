@@ -708,10 +708,51 @@ header{
   .growth-stat-exclusions-label{ color:var(--text-muted); font-size:12px; font-weight:700; margin-right:4px; }
   .growth-stat-exclusions .filter-pill{ border-radius:8px; }
   .growth-stat-exclusions .filter-pill.active{ background:var(--full-soft); border-color:var(--full); color:var(--full); }
-  .growth-tier-counts{ display:flex; align-items:center; gap:18px; }
-  .growth-tier-count{ display:flex; align-items:baseline; gap:6px; }
+  .growth-tier-counts{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; align-items:stretch; }
+  .growth-tier-count{ display:grid; justify-items:center; align-content:center; gap:4px; min-width:0; }
   .growth-tier-count .num{ font-size:23px; }
-  .growth-tier-count .label{ display:inline; margin:0; font-size:11px; }
+  .growth-tier-count .label{ display:block; margin:0; font-size:11px; white-space:nowrap; }
+  .legion-page-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px; padding-bottom:18px; border-bottom:1px solid var(--border); }
+  .legion-page-head .title-block p{ line-height:1.5; }
+  .legion-toolbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .legion-toolbar label{ display:flex; align-items:center; gap:8px; color:var(--text-muted); font-size:12px; font-weight:700; }
+  .legion-toolbar select,.legion-name-input,.legion-add-select{ min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); padding:9px 11px; font:inherit; }
+  .legion-toolbar .btn-primary{ margin-left:auto; }
+  .legion-summary{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+  .legion-summary-card{ padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .legion-summary-card .label{ color:var(--text-muted); font-size:11px; }
+  .legion-summary-card .num{ display:block; margin-top:5px; font-size:22px; font-weight:800; }
+  .legion-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .legion-card{ min-width:0; padding:16px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+  .legion-card-head{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:12px; }
+  .legion-card-head .legion-name-input{ flex:1 1 150px; min-width:100px; font-weight:800; font-size:17px; }
+  .legion-member-count{ color:var(--text-muted); font-size:12px; white-space:nowrap; }
+  .legion-officers{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .legion-officer{ min-width:0; display:grid; gap:5px; padding:9px 10px; border-radius:8px; background:var(--surface-2); }
+  .legion-officer span{ color:var(--text-muted); font-size:10px; font-weight:700; }
+  .legion-officer select{ min-width:0; width:100%; border:0; background:transparent; color:var(--text); font:inherit; font-size:12px; }
+  .legion-tier-summary{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .legion-tier-summary span{ padding:7px 5px; border-radius:7px; background:var(--surface-2); text-align:center; color:var(--text-muted); font-size:11px; }
+  .legion-tier-summary b{ display:block; margin-top:2px; font-size:16px; }
+  .legion-tier-summary .high b{ color:var(--gold); }
+  .legion-tier-summary .mid b{ color:var(--full); }
+  .legion-tier-summary .low b{ color:var(--accent); }
+  .legion-member-add{ display:flex; gap:7px; margin-bottom:9px; }
+  .legion-add-select{ flex:1; }
+  .legion-member-list{ display:grid; gap:5px; max-height:390px; overflow:auto; }
+  .legion-member-row{ display:flex; align-items:center; gap:8px; min-width:0; padding:7px 8px; border-bottom:1px solid var(--border-soft); }
+  .legion-member-row:last-child{ border-bottom:0; }
+  .legion-member-row .name{ flex:1; min-width:0; overflow-wrap:anywhere; font-size:12px; font-weight:700; }
+  .legion-member-row .tier-badge{ flex:none; }
+  .legion-remove-member{ border:0; background:transparent; color:var(--text-faint); padding:3px 7px; font-size:16px; cursor:pointer; }
+  .legion-decks-toggle{ width:100%; margin-top:10px; }
+  .legion-deck-list{ display:grid; gap:5px; margin-top:9px; }
+  .legion-deck-row{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px 9px; border-radius:7px; background:var(--surface-2); }
+  .legion-deck-row .deck-name{ min-width:0; font-size:11px; line-height:1.4; }
+  .legion-deck-row .deck-counts{ color:var(--text-muted); font-size:10px; white-space:nowrap; }
+  .legion-empty{ padding:10px; color:var(--text-faint); font-size:12px; text-align:center; }
+  @media(max-width:760px){ .legion-grid{ grid-template-columns:1fr; } .legion-summary{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:700px){ .legion-page-head{ align-items:flex-start; flex-direction:column; } .legion-toolbar .btn-primary{ margin-left:0; } }
   .growth-actions{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px; }
   .growth-actions .search-box{ flex:1 1 220px; }
   .growth-actions .quick-add-box{ flex:none; }
@@ -748,7 +789,7 @@ header{
   @media(max-width:980px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .general-row{ grid-template-columns:minmax(240px,1fr) minmax(0,1.2fr); } .tracker-grid .metric-grid{ grid-column:2; grid-row:1; } .tracker-grid .tactic-toggle{ grid-column:2; grid-row:2; } .tracker-grid .general-name-check{ grid-row:3; } .tracker-column-head{ grid-template-columns:minmax(240px,1fr) minmax(0,1.2fr); } .tracker-column-head span:last-child{ display:none; } }
   @media(max-width:700px){ .tracker-toolbar-main{ align-items:stretch; } .tracker-mode-actions{ flex:1 1 100%; } .tracker-mode-actions .btn{ flex:1; } .tracker-danger{ margin-left:0; } .growth-header{ align-items:flex-start; flex-direction:column; } .growth-actions{ align-items:stretch; } .growth-actions .search-box{ flex-basis:100%; } .growth-view-row{ align-items:flex-start; flex-direction:column; } .growth-view-row .view-tabs{ width:100%; overflow:auto; } .growth-view-row .view-tab{ flex:1 0 auto; } .growth-chart-head{ flex-direction:column; } .growth-chart-filter-row{ grid-template-columns:1fr; gap:9px; } .growth-chart-tiers{ overflow:auto; flex-wrap:nowrap; } .growth-chart-tiers .filter-pill{ flex:0 0 auto; } .tracker-grid .general-row{ grid-template-columns:minmax(0,1fr); gap:10px; } .tracker-grid .general-top{ grid-column:1; grid-row:1; } .tracker-grid .metric-grid{ grid-column:1; grid-row:2; } .tracker-grid .tactic-toggle{ grid-column:1; grid-row:3; } .tracker-grid .general-name-check{ grid-column:1; grid-row:4; } .tracker-column-head{ display:none; } }
   @media(max-width:700px){ .tracker-grid .metric-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .tracker-grid .metric-grid .metric:first-child{ grid-column:1/-1; } }
-  @media(max-width:460px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .growth-stat-card{ padding:11px; } .growth-stat-card .num{ font-size:23px; } .growth-tier-counts{ gap:8px; flex-wrap:wrap; } .growth-tier-count{ gap:4px; } .growth-tier-count .num{ font-size:20px; } .tracker-toolbar-actions .search-box{ flex-basis:100%; } .tracker-grid .card{ padding:15px; } }
+  @media(max-width:460px){ .growth-stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .growth-stat-card{ padding:11px; } .growth-stat-card .num{ font-size:23px; } .growth-tier-counts{ gap:5px; } .growth-tier-count{ gap:3px; } .growth-tier-count .num{ font-size:20px; } .growth-tier-count .label{ font-size:10px; } .tracker-toolbar-actions .search-box{ flex-basis:100%; } .tracker-grid .card{ padding:15px; } }
 
   .group-filter{ display:flex; gap:6px; margin: 14px 0 20px; flex-wrap:wrap; }
   .filter-pill{
@@ -910,6 +951,7 @@ header{
   }
   .hub-card.tracker:hover{ border-left-color: var(--accent); }
   .hub-card.growth:hover{ border-left-color: var(--full); }
+  .hub-card.legions:hover{ border-left-color: var(--gold); }
   .hub-card:hover{ transform: translateY(-2px); box-shadow: 0 8px 20px -12px rgba(34,31,27,0.25); }
   .hub-icon{ font-size: 26px; margin-bottom: 14px; }
   .hub-title{ font-weight:700; font-size: 17px; color: var(--text); margin-bottom: 8px; }
@@ -2406,9 +2448,9 @@ function growthRenderShell(){
     <section class="growth-stat-grid" aria-label="맹원 현황">
       <div class="growth-stat-card"><span class="label">통계 대상</span><div class="growth-stat-value"><span class="num" id="stat-count">0</span><span>명</span></div></div>
       <div class="growth-stat-card"><span class="label">진급 그룹</span><div class="growth-tier-counts">
-        <div class="growth-tier-count"><span class="num high" id="stat-high">0</span><span class="label">고진급</span></div>
-        <div class="growth-tier-count"><span class="num mid" id="stat-mid">0</span><span class="label">중진급</span></div>
-        <div class="growth-tier-count"><span class="num low" id="stat-low">0</span><span class="label">저진급</span></div>
+        <div class="growth-tier-count"><span class="label">고진급</span><span class="num high" id="stat-high">0</span></div>
+        <div class="growth-tier-count"><span class="label">중진급</span><span class="num mid" id="stat-mid">0</span></div>
+        <div class="growth-tier-count"><span class="label">저진급</span><span class="num low" id="stat-low">0</span></div>
       </div></div>
       <div class="growth-stat-card"><span class="label">미등록</span><div class="growth-stat-value"><span class="num unreg" id="stat-unregistered">0</span><span>명</span></div></div>
       <div class="growth-stat-card"><span class="label">업데이트 지연</span><div class="growth-stat-value"><span class="num stale" id="stat-stale">0</span><span>명</span></div></div>
@@ -2620,7 +2662,7 @@ const LEGACY_GROWTH_KEY = 'pioneer-deck-growth-data';
 const db = STORAGE_AVAILABLE ? firebase.database() : null;
 
 const seasonState = { list: {}, current: null, view: null };
-const DB = { roster: {}, trackerJson: {}, growthJson: {} };   // 보고 있는 시즌의 서버 데이터
+const DB = { roster: {}, trackerJson: {}, growthJson: {}, legionsJson: {} };   // 보고 있는 시즌의 서버 데이터
 let trackerCache = {};      // mid -> 서버와 마지막으로 맞춘 JSON
 let growthCache = {};       // mid -> { hourKey -> 서버와 마지막으로 맞춘 JSON }
 let seasonListeners = [];
@@ -2721,11 +2763,11 @@ function detachSeason(){
 function attachSeason(sid){
   detachSeason();
   seasonState.view = sid;
-  DB.roster = {}; DB.trackerJson = {}; DB.growthJson = {};
+  DB.roster = {}; DB.trackerJson = {}; DB.growthJson = {}; DB.legionsJson = {};
   trackerCache = {}; growthCache = {};
   state.members = []; growthState.members = []; state.activeDeck = {};
   return new Promise(resolve => {
-    let pending = 3;
+    let pending = 4;
     let ready = false;
     const listen = (sub, assign) => {
       const ref = db.ref(seasonPath(sid, sub));
@@ -2748,6 +2790,7 @@ function attachSeason(sid){
     listen('roster',  v => { DB.roster = v; });
     listen('tracker', v => { DB.trackerJson = v; });
     listen('growth',  v => { DB.growthJson = v; });
+    listen('legions', v => { DB.legionsJson = v && typeof v === 'object' ? v : {}; });
   }).then(() => { rebuildAllMembers(); lastRosterIds = new Set(Object.keys(DB.roster)); });
 }
 
@@ -2849,7 +2892,7 @@ function rebuildGrowthMembers(){
   Object.keys(growthCache).forEach(id => { if (!DB.roster[id]) delete growthCache[id]; });
 }
 
-function rebuildAllMembers(){ rebuildTrackerMembers(); rebuildGrowthMembers(); }
+function rebuildAllMembers(){ rebuildTrackerMembers(); rebuildGrowthMembers(); loadLegionState(); }
 
 // ---------- 다른 사람이 바꾼 내용이 들어올 때 화면 갱신 ----------
 // 입력창에 글자를 치는 중이면(특히 한글 조합 중이면) 화면을 다시 그리지 않고,
@@ -2864,6 +2907,7 @@ function renderCurrentPageSafe(){
   pendingRemoteRender = false;
   if (currentPage === 'tracker'){ updateMemberCount(); renderMemberArea(); }
   else if (currentPage === 'growth'){ growthRenderMemberArea(); }
+  else if (currentPage === 'legions'){ renderLegionPage(); }
 }
 function onRemoteChange(){
   const newcomers = Object.keys(DB.roster).filter(id => !lastRosterIds.has(id) && DB.roster[id] && DB.roster[id].self);
@@ -3300,12 +3344,257 @@ async function bootAdmin(){
 // ============================================================
 // Router: 한 파일 안에서 홈 / 덱 조사부 / 개척덱 화면만 갈아끼워요.
 // ============================================================
+const LEGION_LIMIT = 4;
+const LEGION_CAPACITY = 50;
+const legionState = { units: [], distributionMode: 'balanced', focusTier: 'high', targetId: '', expandedDecks: new Set() };
+
+function loadLegionState(){
+  const saved = DB.legionsJson || {};
+  const savedUnits = Array.isArray(saved.units) ? saved.units : Object.values(saved);
+  const rosterIds = new Set(rosterSorted().map(member => member.id));
+  const assigned = new Set();
+  legionState.units = savedUnits.filter(unit => unit && typeof unit === 'object').slice(0, LEGION_LIMIT).map((unit, index) => {
+    const id = String(unit && unit.id || ('legion-' + (index + 1)));
+    const memberIds = [];
+    (Array.isArray(unit && unit.memberIds) ? unit.memberIds : []).forEach(memberId => {
+      if (memberIds.length < LEGION_CAPACITY && rosterIds.has(memberId) && !assigned.has(memberId)){
+        memberIds.push(memberId);
+        assigned.add(memberId);
+      }
+    });
+    return {
+      id,
+      name: String(unit && unit.name || ('제' + (index + 1) + '군단')).slice(0, 30),
+      leaderId: memberIds.includes(unit && unit.leaderId) ? unit.leaderId : '',
+      deputyId: memberIds.includes(unit && unit.deputyId) ? unit.deputyId : '',
+      memberIds
+    };
+  });
+  if (!legionState.units.some(unit => unit.id === legionState.targetId)) legionState.targetId = legionState.units[0] ? legionState.units[0].id : '';
+}
+
+function saveLegionUnit(unit){
+  if (blockIfReadOnly()) return;
+  if (!seasonState.view){ showToast('시즌을 먼저 불러와 주세요'); return; }
+  DB.legionsJson[unit.id] = { ...unit, memberIds: [...unit.memberIds] };
+  db.ref(seasonPath(seasonState.view, 'legions/' + unit.id)).set(DB.legionsJson[unit.id]).catch(error => showToast('군단 저장 실패: ' + describeStorageError(error)));
+}
+
+function saveLegionState(){
+  if (blockIfReadOnly()) return;
+  if (!seasonState.view){ showToast('시즌을 먼저 불러와 주세요'); return; }
+  const updates = {};
+  legionState.units.forEach(unit => {
+    const value = { ...unit, memberIds: [...unit.memberIds] };
+    DB.legionsJson[unit.id] = value;
+    updates[seasonPath(seasonState.view, 'legions/' + unit.id)] = value;
+  });
+  db.ref().update(updates).catch(error => showToast('군단 저장 실패: ' + describeStorageError(error)));
+}
+
+function addLegion(){
+  if (blockIfReadOnly()) return;
+  if (legionState.units.length >= LEGION_LIMIT){ showToast('군단은 최대 4개까지 만들 수 있어요'); return; }
+  const id = 'legion-' + Date.now();
+  let number = 1;
+  while (legionState.units.some(item => item.name === '제' + number + '군단') && number < LEGION_LIMIT) number++;
+  const unit = { id, name: '제' + number + '군단', leaderId: '', deputyId: '', memberIds: [] };
+  legionState.units.push(unit);
+  legionState.targetId = id;
+  saveLegionUnit(unit);
+  renderLegionPage();
+}
+
+function deleteLegion(id){
+  if (blockIfReadOnly()) return;
+  const unit = legionState.units.find(item => item.id === id);
+  if (!unit || !confirm(unit.name + '을 삭제할까요? 소속 맹원은 미배정 상태가 됩니다.')) return;
+  legionState.units = legionState.units.filter(item => item.id !== id);
+  legionState.expandedDecks.delete(id);
+  delete DB.legionsJson[id];
+  db.ref(seasonPath(seasonState.view, 'legions/' + id)).remove().catch(error => showToast('군단 삭제 실패: ' + describeStorageError(error)));
+  if (!legionState.units.some(item => item.id === legionState.targetId)) legionState.targetId = legionState.units[0] ? legionState.units[0].id : '';
+  renderLegionPage();
+}
+
+function renameLegion(id, value){
+  if (blockIfReadOnly()) return;
+  const unit = legionState.units.find(item => item.id === id);
+  if (!unit) return;
+  const name = String(value || '').trim().slice(0, 30);
+  if (!name){ showToast('군단 이름을 입력해 주세요'); renderLegionPage(); return; }
+  unit.name = name;
+  saveLegionUnit(unit);
+  renderLegionPage();
+}
+
+function addLegionMember(id){
+  if (blockIfReadOnly()) return;
+  const unit = legionState.units.find(item => item.id === id);
+  const select = document.getElementById('legion-add-' + id);
+  const memberId = select && select.value;
+  if (!unit || !memberId) return;
+  if (unit.memberIds.length >= LEGION_CAPACITY){ showToast('군단 정원은 50명입니다'); return; }
+  if (legionState.units.some(item => item.memberIds.includes(memberId))){ showToast('이미 다른 군단에 배정된 맹원이에요'); return; }
+  unit.memberIds.push(memberId);
+  saveLegionUnit(unit);
+  renderLegionPage();
+}
+
+function removeLegionMember(id, memberId){
+  if (blockIfReadOnly()) return;
+  const unit = legionState.units.find(item => item.id === id);
+  if (!unit) return;
+  unit.memberIds = unit.memberIds.filter(value => value !== memberId);
+  if (unit.leaderId === memberId) unit.leaderId = '';
+  if (unit.deputyId === memberId) unit.deputyId = '';
+  saveLegionUnit(unit);
+  renderLegionPage();
+}
+
+function setLegionOfficer(id, role, memberId){
+  if (blockIfReadOnly()) return;
+  const unit = legionState.units.find(item => item.id === id);
+  if (!unit || (memberId && !unit.memberIds.includes(memberId))) return;
+  const key = role === 'deputy' ? 'deputyId' : 'leaderId';
+  const otherKey = role === 'deputy' ? 'leaderId' : 'deputyId';
+  if (memberId && unit[otherKey] === memberId){ showToast('군단장과 부군단장은 다른 맹원으로 지정해 주세요'); renderLegionPage(); return; }
+  unit[key] = memberId;
+  saveLegionUnit(unit);
+}
+
+function memberDeckTier(member){
+  let best = 'unregistered';
+  const rank = { unregistered: 0, low: 1, mid: 2, high: 3 };
+  (member.decks || []).forEach(deck => {
+    const generals = (deck.generals || []).slice(0, 3);
+    if (generals.length !== 3 || generals.some(general => !normalizeDeckGeneral(general.name))) return;
+    const tier = deckTier(generals.reduce((sum, general) => sum + totalLevel(general), 0) / 3);
+    if (rank[tier] > rank[best]) best = tier;
+  });
+  return best;
+}
+
+function legionTierDeckData(unit){
+  const known = new Map(TIER_DECKS.map(deck => [deck.key, { ...deck, high: 0, mid: 0, low: 0, owners: new Set() }]));
+  const memberMap = new Map(state.members.map(member => [member.id, member]));
+  unit.memberIds.forEach(memberId => {
+    const member = memberMap.get(memberId);
+    if (!member) return;
+    (member.decks || []).forEach((deck, deckIndex) => {
+      const generals = (deck.generals || []).slice(0, 3);
+      if (generals.length !== 3 || generals.some(general => !normalizeDeckGeneral(general.name))) return;
+      const key = generals.map(general => normalizeDeckGeneral(general.name)).sort().join('|');
+      const row = known.get(key);
+      if (!row) return;
+      const tier = deckTier(generals.reduce((sum, general) => sum + totalLevel(general), 0) / 3);
+      row[tier]++;
+      row.owners.add(member.nickname + (deckIndex ? ' (덱 ' + (deckIndex + 1) + ')' : ''));
+    });
+  });
+  return Array.from(known.values()).filter(row => row.high + row.mid + row.low > 0)
+    .sort((a, b) => (b.high + b.mid + b.low) - (a.high + a.mid + a.low));
+}
+
+function setLegionDistributionMode(value){
+  legionState.distributionMode = value === 'focus' ? 'focus' : 'balanced';
+  const disabled = legionState.distributionMode !== 'focus';
+  ['legion-focus-tier','legion-target'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = disabled; });
+}
+
+function autoDistributeLegions(){
+  if (blockIfReadOnly()) return;
+  const units = legionState.units;
+  if (units.length !== LEGION_LIMIT){ showToast('자동 분배 전에 군단 4개를 만들어 주세요'); return; }
+  if (state.members.length > LEGION_LIMIT * LEGION_CAPACITY){ showToast('현재 맹원 수가 군단 전체 정원 200명을 넘습니다'); return; }
+  if (!confirm('현재 군단 배정을 지우고 전체 맹원을 다시 분배할까요?')) return;
+  units.forEach(unit => { unit.memberIds = []; unit.leaderId = ''; unit.deputyId = ''; });
+  const membersByTier = { high: [], mid: [], low: [], unregistered: [] };
+  state.members.forEach(member => membersByTier[memberDeckTier(member)].push(member));
+  const counts = () => units.map(unit => {
+    const tiers = { high: 0, mid: 0, low: 0, unregistered: 0 };
+    unit.memberIds.forEach(id => { const member = state.members.find(item => item.id === id); if (member) tiers[memberDeckTier(member)]++; });
+    return tiers;
+  });
+  const place = (member, candidates, preferredId) => {
+    const open = candidates.filter(unit => unit.memberIds.length < LEGION_CAPACITY);
+    if (!open.length) return false;
+    const current = counts();
+    open.sort((a, b) => {
+      const ai = units.indexOf(a), bi = units.indexOf(b), tier = memberDeckTier(member);
+      if (preferredId && (a.id === preferredId || b.id === preferredId)) return a.id === preferredId ? -1 : 1;
+      return current[ai][tier] - current[bi][tier] || a.memberIds.length - b.memberIds.length || ai - bi;
+    });
+    open[0].memberIds.push(member.id);
+    return true;
+  };
+  const tierOrder = ['high','mid','low','unregistered'];
+  if (legionState.distributionMode === 'focus'){
+    const tier = ['high','mid','low'].includes(legionState.focusTier) ? legionState.focusTier : 'high';
+    const target = units.find(unit => unit.id === legionState.targetId) || units[0];
+    const candidates = [target, ...units.filter(unit => unit !== target)];
+    membersByTier[tier].forEach(member => place(member, candidates, target.id));
+    tierOrder.filter(value => value !== tier).forEach(value => membersByTier[value].forEach(member => place(member, units.filter(unit => unit !== target).concat(target))));
+  } else {
+    tierOrder.forEach(tier => membersByTier[tier].forEach(member => place(member, units)));
+  }
+  saveLegionState();
+  renderLegionPage();
+  showToast('군단 자동 분배를 완료했어요');
+}
+
+function toggleLegionDecks(id){
+  if (legionState.expandedDecks.has(id)) legionState.expandedDecks.delete(id);
+  else legionState.expandedDecks.add(id);
+  renderLegionPage();
+}
+
+function renderLegionPage(){
+  const app = document.getElementById('app');
+  const readOnly = isReadOnly();
+  const assignedIds = new Set(legionState.units.flatMap(unit => unit.memberIds));
+  const unassigned = state.members.filter(member => !assignedIds.has(member.id));
+  const tierLabel = { high: '고진급', mid: '중진급', low: '저진급', unregistered: '미등록' };
+  const assignedCount = legionState.units.reduce((sum, unit) => sum + unit.memberIds.length, 0);
+  const totalSeats = legionState.units.length * LEGION_CAPACITY;
+  const unitHtml = legionState.units.map(unit => {
+    const memberMap = new Map(state.members.map(member => [member.id, member]));
+    const members = unit.memberIds.map(id => memberMap.get(id)).filter(Boolean);
+    const tierCounts = { high: 0, mid: 0, low: 0 };
+    members.forEach(member => {
+      (member.decks || []).forEach(deck => {
+        const generals = (deck.generals || []).slice(0, 3);
+        if (generals.length === 3 && generals.every(general => normalizeDeckGeneral(general.name))) tierCounts[deckTier(generals.reduce((sum, general) => sum + totalLevel(general), 0) / 3)]++;
+      });
+    });
+    const officerOptions = (selected, emptyLabel) => '<option value="">' + emptyLabel + '</option>' + members.map(member => '<option value="' + escapeAttr(member.id) + '"' + (member.id === selected ? ' selected' : '') + '>' + escapeAttr(member.nickname) + '</option>').join('');
+    const available = unassigned.filter(member => members.length < LEGION_CAPACITY);
+    const memberRows = members.map(member => '<div class="legion-member-row"><span class="name">' + escapeAttr(member.nickname) + '</span><span class="tier-badge tier-' + memberDeckTier(member) + '">' + tierLabel[memberDeckTier(member)] + '</span><button type="button" class="legion-remove-member"' + (readOnly ? ' disabled' : '') + ' aria-label="' + escapeAttr(member.nickname) + ' 군단에서 빼기" onclick="removeLegionMember(\'' + escapeAttr(unit.id) + '\',\'' + escapeAttr(member.id) + '\')">×</button></div>').join('');
+    const deckRows = legionTierDeckData(unit);
+    const deckDetails = deckRows.length ? deckRows.map(row => '<div class="legion-deck-row"><span class="deck-name">' + escapeAttr(row.generals.join(' · ')) + '<br><span class="growth-transfer-list-count">' + escapeAttr(Array.from(row.owners).join(', ')) + '</span></span><span class="deck-counts">고 ' + row.high + ' · 중 ' + row.mid + ' · 저 ' + row.low + '</span></div>').join('') : '<div class="legion-empty">등록된 주요 티어덱이 없습니다.</div>';
+    const expanded = legionState.expandedDecks.has(unit.id);
+    return '<article class="legion-card"><div class="legion-card-head"><input class="legion-name-input" aria-label="군단 이름" maxlength="30"' + (readOnly ? ' disabled' : '') + ' value="' + escapeAttr(unit.name) + '" onchange="renameLegion(\'' + escapeAttr(unit.id) + '\',this.value)"><span class="legion-member-count">' + members.length + ' / 50명</span><button type="button" class="btn btn-sm btn-danger"' + (readOnly ? ' disabled' : '') + ' onclick="deleteLegion(\'' + escapeAttr(unit.id) + '\')">군단 삭제</button></div>' +
+      '<div class="legion-officers"><label class="legion-officer"><span>군단장</span><select aria-label="군단장"' + (readOnly ? ' disabled' : '') + ' onchange="setLegionOfficer(\'' + escapeAttr(unit.id) + '\',\'leader\',this.value)">' + officerOptions(unit.leaderId, '군단장 선택') + '</select></label><label class="legion-officer"><span>부군단장</span><select aria-label="부군단장"' + (readOnly ? ' disabled' : '') + ' onchange="setLegionOfficer(\'' + escapeAttr(unit.id) + '\',\'deputy\',this.value)">' + officerOptions(unit.deputyId, '부군단장 선택') + '</select></label></div>' +
+      '<div class="legion-tier-summary"><span class="high">고진급 덱<b>' + tierCounts.high + '</b></span><span class="mid">중진급 덱<b>' + tierCounts.mid + '</b></span><span class="low">저진급 덱<b>' + tierCounts.low + '</b></span></div>' +
+    '<div class="legion-member-add"><select id="legion-add-' + escapeAttr(unit.id) + '" class="legion-add-select"' + (readOnly ? ' disabled' : '') + '><option value="">맹원 선택</option>' + available.map(member => '<option value="' + escapeAttr(member.id) + '">' + escapeAttr(member.nickname) + ' · ' + tierLabel[memberDeckTier(member)] + '</option>').join('') + '</select><button type="button" class="btn"' + (readOnly ? ' disabled' : '') + ' onclick="addLegionMember(\'' + escapeAttr(unit.id) + '\')">추가</button></div>' +
+      '<div class="legion-member-list">' + (memberRows || '<div class="legion-empty">아직 배정된 맹원이 없습니다.</div>') + '</div>' +
+      '<button type="button" class="btn legion-decks-toggle" aria-expanded="' + expanded + '" onclick="toggleLegionDecks(\'' + escapeAttr(unit.id) + '\')">' + (expanded ? '주요 티어덱 숨기기' : '주요 티어덱 보기 (' + deckRows.length + ')') + '</button>' + (expanded ? '<div class="legion-deck-list">' + deckDetails + '</div>' : '') + '</article>';
+  }).join('');
+  const hasFocus = legionState.distributionMode === 'focus';
+  const targetOptions = legionState.units.map(unit => '<option value="' + escapeAttr(unit.id) + '"' + (unit.id === legionState.targetId ? ' selected' : '') + '>' + escapeAttr(unit.name) + '</option>').join('');
+  app.innerHTML = '<header class="legion-page-head"><div class="title-block"><h1>군단 관리</h1><p>맹원을 최대 50명씩 네 군단으로 나누고, 진급 그룹과 티어덱 현황을 확인합니다.</p></div><button type="button" class="btn" onclick="navigateTo(\'home\')">← 메인</button></header>' +
+    '<div class="legion-summary"><div class="legion-summary-card"><span class="label">전체 맹원</span><span class="num">' + state.members.length + '</span></div><div class="legion-summary-card"><span class="label">군단 배정</span><span class="num">' + assignedCount + '</span></div><div class="legion-summary-card"><span class="label">미배정</span><span class="num">' + unassigned.length + '</span></div><div class="legion-summary-card"><span class="label">총 정원</span><span class="num">' + assignedCount + ' / ' + totalSeats + '</span></div></div>' +
+    '<div class="legion-toolbar"><button type="button" class="btn" onclick="addLegion()"' + (legionState.units.length >= LEGION_LIMIT || isReadOnly() ? ' disabled' : '') + '>+ 군단 생성</button><label>자동 분배<select id="legion-distribution-mode" onchange="setLegionDistributionMode(this.value)"' + (isReadOnly() ? ' disabled' : '') + '><option value="balanced"' + (!hasFocus ? ' selected' : '') + '>진급 그룹 균등 분배</option><option value="focus"' + (hasFocus ? ' selected' : '') + '>선택 진급 그룹 집중 분배</option></select></label><label>집중 대상<select id="legion-focus-tier" onchange="legionState.focusTier=this.value"' + (!hasFocus || isReadOnly() ? ' disabled' : '') + '><option value="high"' + (legionState.focusTier === 'high' ? ' selected' : '') + '>고진급</option><option value="mid"' + (legionState.focusTier === 'mid' ? ' selected' : '') + '>중진급</option><option value="low"' + (legionState.focusTier === 'low' ? ' selected' : '') + '>저진급</option></select></label><label>배치 군단<select id="legion-target" onchange="legionState.targetId=this.value"' + (!hasFocus || isReadOnly() ? ' disabled' : '') + '>' + targetOptions + '</select></label><button type="button" class="btn btn-primary" onclick="autoDistributeLegions()"' + (isReadOnly() ? ' disabled' : '') + '>전체 맹원 자동 분배</button></div>' +
+    '<section class="legion-grid" aria-label="군단 목록">' + (unitHtml || '<div class="legion-card legion-empty">군단을 생성한 뒤 이름과 지휘부를 지정하고 맹원을 배정하세요.</div>') + '</section>';
+}
+
 let currentPage = 'home';
 
 function navigateTo(page){
   currentPage = page;
   if (page === 'tracker') renderShell();
   else if (page === 'growth') growthRenderShell();
+  else if (page === 'legions') renderLegionPage();
   else renderHome();
   applyReadOnlyUI();
 }
@@ -3328,6 +3617,11 @@ function renderHome(){
           <div class="hub-icon">🌱</div>
           <div class="hub-title">개척덱 성장 현황</div>
           <div class="hub-desc">개척덱 성장을 시간대별로 기록하고 그룹별 추이를 확인합니다.</div>
+        </button>
+        <button class="hub-card legions" onclick="navigateTo('legions')">
+          <div class="hub-icon">🏯</div>
+          <div class="hub-title">군단 관리</div>
+          <div class="hub-desc">맹원을 군단별로 배정하고 지휘부와 티어덱 현황을 확인합니다.</div>
         </button>
       </div>
     </div>
